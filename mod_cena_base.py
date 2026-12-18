@@ -23,12 +23,14 @@ class ModuloCenaBase:
 
         pisos_3d = []
         for piso in motor.obter_pisos():
-            contorno = [zup_para_yup(pt) for pt in piso.get("contorno", [])]
-            if contorno:
-                pisos_3d.append({
-                    "id": piso.get("id"),
-                    "contorno": contorno,
-                })
+            for contorno_bruto in piso.get("contornos", []):
+                contorno = [zup_para_yup(pt) for pt in contorno_bruto]
+                if contorno:
+                    pisos_3d.append({
+                        "id": piso.get("id"),
+                        "tipo": piso.get("tipo", "piso"),
+                        "contorno": contorno,
+                    })
 
         portas_3d = []
         for el in motor.obter_elementos_pontuais():
