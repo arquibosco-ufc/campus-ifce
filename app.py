@@ -17,6 +17,7 @@ with st.sidebar:
         value=3.0,
         step=0.2,
     )
+    mostrar_paredes = st.checkbox("Mostrar paredes da planta base", value=False)
 
 motor = MotorCampus("planta_campus_leve.json")
 motor.carregar()
@@ -29,5 +30,5 @@ col1.metric("Pisos", len(cena["pisos"]))
 col2.metric("Paredes", len(cena["paredes"]))
 col3.metric("Portas", len(cena["portas"]))
 
-html_3d = gerar_html_cena_3d(cena, altura_px=620)
+html_3d = gerar_html_cena_3d(cena, altura_px=620, mostrar_paredes_base=mostrar_paredes)
 components.html(html_3d, height=625, scrolling=False)
