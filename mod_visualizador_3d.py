@@ -1,13 +1,20 @@
 import json
 from typing import Dict, List, Any
+from mod_modo_criativo import gerar_js_modo_criativo
 
 
 def gerar_html_cena_3d(
     cena: Dict[str, List[Dict[str, Any]]],
     altura_px: int = 620,
+    velocidade_base: float = 12.0,
+    velocidade_corrida: float = 28.0,
 ) -> str:
-    """Gera uma página HTML autônoma com Three.js para renderizar a cena 3D."""
+    """Gera uma página HTML autônoma com Three.js + Modo Criativo."""
     cena_json = json.dumps(cena, ensure_ascii=False)
+    js_criativo = gerar_js_modo_criativo(
+        velocidade_base=velocidade_base,
+        velocidade_corrida=velocidade_corrida,
+    )
 
     return f"""<!DOCTYPE html>
 <html lang="pt-BR">
@@ -29,7 +36,7 @@ def gerar_html_cena_3d(
       position: absolute;
       top: 12px;
       left: 12px;
-      background: rgba(17, 22, 29, 0.82);
+      background: rgba(17, 22, 29, 0.85);
       color: #e6edf3;
       padding: 8px 12px;
       border-radius: 8px;
@@ -38,13 +45,56 @@ def gerar_html_cena_3d(
       pointer-events: none;
       border: 1px solid rgba(255, 255, 255, 0.12);
     }}
+    #controles-modo {{
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      display: flex;
+      gap: 6px;
+      background: rgba(17, 22, 29, 0.85);
+      padding: 6px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }}
+    #controles-modo button {{
+      background: transparent;
+      color: #c9d1d9;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }}
+    #controles-modo button.ativo {{
+      background: #2f81f7;
+      color: #ffffff;
+      border-color: #2f81f7;
+    }}
+    #mira {{
+      display: none;
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 12px;
+      height: 12px;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }}
+    #mira::before, #mira::after {{
+      content: '';
+      position: absolute;
+      background: rgba(255, 255, 255, 0.85);
+    }}
+    #mira::before {{ left: 5px; top: 0; width: 2px; height: 12px; }}
+    #mira::after {{ top: 5px; left: 0; height: 2px; width: 12px; }}
     #legenda {{
       position: absolute;
       bottom: 12px;
       left: 12px;
       display: flex;
       gap: 12px;
-      background: rgba(17, 22, 29, 0.82);
+      background: rgba(17, 22, 29, 0.85);
       color: #e6edf3;
       padding: 6px 12px;
       border-radius: 8px;
@@ -72,9 +122,14 @@ def gerar_html_cena_3d(
 <body>
   <div id="cena-container">
     <div id="info">
-      <strong>Campus IFCE 3D (Base)</strong><br />
+      <strong>Campus IFCE 3D (Órbita)</strong><br />
       Arraste para girar · Scroll para zoom · Botão direito para mover
     </div>
+    <div id="controles-modo">
+      <button id="btn-orbita" class="ativo">Órbita</button>
+      <button id="btn-criativo">Modo Criativo (WASD)</button>
+    </div>
+    <div id="mira"></div>
     <div id="legenda">
       <span><i class="dot" style="background:#d9d4c7"></i>Paredes Externas</span>
       <span><i class="dot" style="background:#8aa1b1"></i>Paredes Internas</span>
@@ -86,6 +141,7 @@ def gerar_html_cena_3d(
   <script type="module">
     import * as THREE from 'three';
     import {{ OrbitControls }} from 'three/addons/controls/OrbitControls.js';
+    import {{ PointerLockControls }} from 'three/addons/controls/PointerLockControls.js';
 
     const cenaDados = {cena_json};
 
@@ -94,9 +150,9 @@ def gerar_html_cena_3d(
     scene.background = new THREE.Color('#1a222d');
 
     const camera = new THREE.PerspectiveCamera(
-      55,
+      60,
       container.clientWidth / container.clientHeight,
-      0.5,
+      0.2,
       1500
     );
 
@@ -110,7 +166,6 @@ def gerar_html_cena_3d(
     controls.dampingFactor = 0.08;
     controls.maxPolarAngle = Math.PI / 2 - 0.02;
 
-    // Iluminação
     const hemiLight = new THREE.HemisphereLight(0xffffff, 0x3b4856, 1.2);
     hemiLight.position.set(0, 120, 0);
     scene.add(hemiLight);
@@ -119,7 +174,6 @@ def gerar_html_cena_3d(
     dirLight.position.set(80, 140, 60);
     scene.add(dirLight);
 
-    // Grade de referência no chão (y = 0)
     const grid = new THREE.GridHelper(300, 60, 0x3b4856, 0x26303d);
     grid.position.y = -0.02;
     scene.add(grid);
@@ -127,14 +181,12 @@ def gerar_html_cena_3d(
     const grupoCampus = new THREE.Group();
     scene.add(grupoCampus);
 
-    // Materiais
     const matParedeExt = new THREE.MeshStandardMaterial({{ color: 0xd9d4c7, roughness: 0.85 }});
     const matParedeInt = new THREE.MeshStandardMaterial({{ color: 0x8aa1b1, roughness: 0.8 }});
     const matDivisoria = new THREE.MeshStandardMaterial({{ color: 0xaab7c4, roughness: 0.7 }});
     const matPiso = new THREE.MeshStandardMaterial({{ color: 0x556b5d, roughness: 0.9, side: THREE.DoubleSide }});
     const matPorta = new THREE.MeshStandardMaterial({{ color: 0xc97b3e, roughness: 0.6 }});
 
-    // 1. Pisos
     for (const piso of cenaDados.pisos || []) {{
       const pts = piso.contorno || [];
       if (pts.length < 3) continue;
@@ -150,7 +202,6 @@ def gerar_html_cena_3d(
       grupoCampus.add(mesh);
     }}
 
-    // 2. Paredes
     for (const w of cenaDados.paredes || []) {{
       const comp = Math.max(w.comprimento || 0, 0.1);
       const alt = Math.max(w.altura || 3.0, 0.2);
@@ -168,7 +219,6 @@ def gerar_html_cena_3d(
       grupoCampus.add(mesh);
     }}
 
-    // 3. Portas
     const geomPorta = new THREE.BoxGeometry(0.9, 2.1, 0.18);
     for (const p of cenaDados.portas || []) {{
       const mesh = new THREE.Mesh(geomPorta, matPorta);
@@ -177,7 +227,6 @@ def gerar_html_cena_3d(
       grupoCampus.add(mesh);
     }}
 
-    // Enquadra automaticamente a câmera no centro do campus
     const box = new THREE.Box3().setFromObject(grupoCampus);
     const center = new THREE.Vector3();
     const size = new THREE.Vector3();
@@ -193,6 +242,8 @@ def gerar_html_cena_3d(
     controls.target.copy(center);
     controls.update();
 
+    {js_criativo}
+
     window.addEventListener('resize', () => {{
       camera.aspect = container.clientWidth / container.clientHeight;
       camera.updateProjectionMatrix();
@@ -201,7 +252,11 @@ def gerar_html_cena_3d(
 
     function animate() {{
       requestAnimationFrame(animate);
-      controls.update();
+      if (modoAtivo === 'orbita') {{
+        controls.update();
+      }} else {{
+        atualizarModoCriativo();
+      }}
       renderer.render(scene, camera);
     }}
     animate();
