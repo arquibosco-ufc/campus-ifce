@@ -3,7 +3,7 @@ from mod_cena_base import ModuloCenaBase
 
 
 def main() -> None:
-    motor = MotorCampus("data/planta_campus.json")
+    motor = MotorCampus("planta_campus_leve.json")
     motor.carregar()
 
     # Módulos ativos (depois adicionamos mod_modo_criativo, mod_quests, etc.)
