@@ -411,9 +411,9 @@ def gerar_html_cena_3d(
 
     const btnMontar = document.getElementById('btn-montar');
     const paletaBlocos = document.getElementById('paleta-blocos');
-    const _infoEl = document.getElementById('info');
-    const _btnOrbita = document.getElementById('btn-orbita');
-    const _btnCriativo = document.getElementById('btn-criativo');
+    const infoEl = document.getElementById('info');
+    const btnOrbita = document.getElementById('btn-orbita');
+    const btnCriativo = document.getElementById('btn-criativo');
 
    btnMontar.addEventListener('click', () => {
       modoAtivo = 'montar';
