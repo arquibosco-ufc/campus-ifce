@@ -93,19 +93,23 @@ def gerar_html_cena_3d(
 
     /* Paleta de Blocos do Jogo */
     #paleta-blocos {{
+        #paleta-blocos {{
       display: none;
       position: absolute;
       bottom: 48px;
       left: 50%;
       transform: translateX(-50%);
-      gap: 8px;
-      background: rgba(17, 22, 29, 0.92);
-      padding: 8px 12px;
+      max-width: 96vw;
+      overflow-x: auto;
+      gap: 6px;
+      background: rgba(17, 22, 29, 0.94);
+      padding: 8px 10px;
       border-radius: 10px;
       border: 1px solid rgba(255, 255, 255, 0.16);
       align-items: center;
       flex-wrap: nowrap;
     }}
+
     #paleta-blocos.visivel {{
       display: flex;
     }}
@@ -188,27 +192,11 @@ def gerar_html_cena_3d(
     <div id="mira"></div>
 
     <div id="paleta-blocos">
-      <button class="btn-bloco selecionado" data-tipo="didatico">
-        <i class="dot" style="background:#3b82f6"></i>Bloco Didático
-      </button>
-      <button class="btn-bloco" data-tipo="laboratorio">
-        <i class="dot" style="background:#10b981"></i>Laboratório
-      </button>
-      <button class="btn-bloco" data-tipo="auditorio">
-        <i class="dot" style="background:#f59e0b"></i>Auditório
-      </button>
-      <button class="btn-bloco" data-tipo="biblioteca">
-        <i class="dot" style="background:#8b5cf6"></i>Biblioteca
-      </button>
-      <button class="btn-bloco" data-tipo="quadra">
-        <i class="dot" style="background:#ef4444"></i>Quadra
-      </button>
-      <button class="btn-bloco" data-tipo="arvore">
-        <i class="dot" style="background:#22c55e"></i>Árvore
-      </button>
+      <div id="lista-botoes-blocos" style="display:flex; gap:6px; align-items:center;"></div>
       <button id="btn-limpar-blocos">Limpar</button>
       <span id="contador-blocos">0 blocos</span>
     </div>
+
 
     <div id="legenda">
       <span><i class="dot" style="background:#d9d4c7"></i>Paredes Externas</span>
@@ -327,22 +315,58 @@ def gerar_html_cena_3d(
 
     {js_criativo}
 
-    // =====================================================
-    // MODO MONTAR BLOCOS (JOGO DE CONSTRUÇÃO DO CAMPUS)
+        // =====================================================
+    // CATÁLOGO OFICIAL — 24 SETORES DO MAPA TÉRREO DO IFCE
     // =====================================================
     const CATALOGO_BLOCOS = {{
-      didatico:    {{ nome: 'Bloco Didático', w: 12, h: 7,   d: 8,  cor: 0x3b82f6 }},
-      laboratorio: {{ nome: 'Laboratório',    w: 10, h: 4.5, d: 8,  cor: 0x10b981 }},
-      auditorio:   {{ nome: 'Auditório',      w: 14, h: 6,   d: 10, cor: 0xf59e0b }},
-      biblioteca:  {{ nome: 'Biblioteca',     w: 12, h: 5.5, d: 10, cor: 0x8b5cf6 }},
-      quadra:      {{ nome: 'Quadra',         w: 20, h: 0.6, d: 12, cor: 0xef4444 }},
-      arvore:      {{ nome: 'Árvore',         w: 2.5, h: 5,  d: 2.5, cor: 0x22c55e }},
+      b1:  {{ num: '1',  nome: 'Auditórios / Setores ADM',         w: 26, h: 6.0, d: 10, cor: 0x9b9bc7 }},
+      b2:  {{ num: '2',  nome: 'Bloco da Pesquisa',                w: 14, h: 5.5, d: 8,  cor: 0xa2d49a }},
+      b3:  {{ num: '3',  nome: 'Bloco de Salas e Estacionamento',  w: 22, h: 8.0, d: 22, cor: 0xe6a8a3 }},
+      b4:  {{ num: '4',  nome: 'Bloco Teatro',                     w: 10, h: 6.0, d: 10, cor: 0x6dc7e0 }},
+      b5:  {{ num: '5',  nome: 'Casa de Artes',                    w: 12, h: 5.0, d: 14, cor: 0x26b5c4 }},
+      b6:  {{ num: '6',  nome: 'Central',                          w: 14, h: 6.0, d: 10, cor: 0xc93b3b }},
+      b7:  {{ num: '7',  nome: 'Construção Civil',                 w: 24, h: 6.0, d: 8,  cor: 0x6488b8 }},
+      b8:  {{ num: '8',  nome: 'CSS',                              w: 12, h: 4.5, d: 6,  cor: 0x4b8f6a }},
+      b9:  {{ num: '9',  nome: 'Eletrotécnica',                    w: 14, h: 5.5, d: 10, cor: 0xd9d259 }},
+      b10: {{ num: '10', nome: 'Ginásio / DEMEL / Patrimônio',     w: 16, h: 9.0, d: 20, cor: 0x87567d }},
+      b11: {{ num: '11', nome: 'Incubadora',                       w: 6,  h: 4.0, d: 6,  cor: 0x709652 }},
+      b12: {{ num: '12', nome: 'Lab. Asfalto',                     w: 6,  h: 4.0, d: 8,  cor: 0xc4565e }},
+      b13: {{ num: '13', nome: 'Lab. Fotovoltaica',                w: 6,  h: 4.0, d: 6,  cor: 0xdf9b7a }},
+      b14: {{ num: '14', nome: 'Marcenaria / Almoxarifado',        w: 8,  h: 5.0, d: 18, cor: 0xcbe089 }},
+      b15: {{ num: '15', nome: 'Mecânica',                         w: 16, h: 6.0, d: 22, cor: 0x0f914f }},
+      b16: {{ num: '16', nome: 'Mini Refeitório',                  w: 6,  h: 4.0, d: 8,  cor: 0x9e9e9e }},
+      b17: {{ num: '17', nome: 'Multimeios',                       w: 8,  h: 4.5, d: 6,  cor: 0x8c5a4a }},
+      b18: {{ num: '18', nome: 'Piscina',                          w: 12, h: 0.5, d: 8,  cor: 0x008fd5 }},
+      b19: {{ num: '19', nome: 'Poliesportivo',                    w: 22, h: 1.0, d: 20, cor: 0xd4d4d4 }},
+      b20: {{ num: '20', nome: 'Química',                          w: 22, h: 5.0, d: 6,  cor: 0x8ec441 }},
+      b21: {{ num: '21', nome: 'Refeitório',                       w: 14, h: 5.5, d: 20, cor: 0xe6be57 }},
+      b22: {{ num: '22', nome: 'Relações Empresariais',            w: 6,  h: 4.0, d: 6,  cor: 0xbf4d4d }},
+      b23: {{ num: '23', nome: 'Telemática / Biblioteca / Tur.',   w: 36, h: 6.5, d: 8,  cor: 0xe6dbb5 }},
+      b24: {{ num: '24', nome: 'Outros Blocos',                    w: 10, h: 4.5, d: 8,  cor: 0x6b4739 }},
+      arvore: {{ num: '🌳', nome: 'Árvore',                        w: 2.5, h: 5.0, d: 2.5, cor: 0x2f6b2f }},
     }};
 
-    let tipoSelecionado = 'didatico';
+    let tipoSelecionado = 'b1';
     let rotacaoAtual = 0;
-    const SNAP_GRID = 2; // encaixe de 2 metros
+    const SNAP_GRID = 2;
 
+    // Gera automaticamente os botões coloridos com número + nome
+    const containerBotoes = document.getElementById('lista-botoes-blocos');
+    Object.entries(CATALOGO_BLOCOS).forEach(([chave, spec]) => {{
+      const btn = document.createElement('button');
+      btn.className = 'btn-bloco' + (chave === tipoSelecionado ? ' selecionado' : '');
+      btn.dataset.tipo = chave;
+      const hex = '#' + spec.cor.toString(16).padStart(6, '0');
+      btn.innerHTML = `<i class="dot" style="background:${{hex}}"></i><strong>${{spec.num}}</strong> ${{spec.nome}}`;
+      btn.addEventListener('click', () => {{
+        document.querySelectorAll('.btn-bloco').forEach(b => b.classList.remove('selecionado'));
+        btn.classList.add('selecionado');
+        tipoSelecionado = chave;
+        criarFantasma();
+      }});
+      containerBotoes.appendChild(btn);
+    }});
+    
     const grupoBlocos = new THREE.Group();
     scene.add(grupoBlocos);
 
