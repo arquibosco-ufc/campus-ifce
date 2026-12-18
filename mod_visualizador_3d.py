@@ -411,11 +411,11 @@ def gerar_html_cena_3d(
 
     const btnMontar = document.getElementById('btn-montar');
     const paletaBlocos = document.getElementById('paleta-blocos');
-    const infoEl = document.getElementById('info');
-    const btnOrbita = document.getElementById('btn-orbita');
-    const btnCriativo = document.getElementById('btn-criativo');
+    const _infoEl = document.getElementById('info');
+    const _btnOrbita = document.getElementById('btn-orbita');
+    const _btnCriativo = document.getElementById('btn-criativo');
 
-   btnMontar.addEventListener('click', () => {
+    btnMontar.addEventListener('click', () => {{
       modoAtivo = 'montar';
       btnMontar.classList.add('ativo');
       _btnOrbita.classList.remove('ativo');
@@ -425,16 +425,16 @@ def gerar_html_cena_3d(
       controls.enabled = true;
       if (fantasma) fantasma.visible = true;
       _infoEl.innerHTML = '<strong>Modo Montagem</strong><br />Clique para colocar · R para girar · Shift+Clique para apagar';
-    });
+    }});
 
-    _btnOrbita.addEventListener('click', () => {
+    _btnOrbita.addEventListener('click', () => {{
       paletaBlocos.classList.remove('visivel');
       if (fantasma) fantasma.visible = false;
-    });
-    _btnCriativo.addEventListener('click', () => {
+    }});
+    _btnCriativo.addEventListener('click', () => {{
       paletaBlocos.classList.remove('visivel');
       if (fantasma) fantasma.visible = false;
-    });
+    }});
 
     document.querySelectorAll('.btn-bloco').forEach(btn => {{
       btn.addEventListener('click', () => {{
