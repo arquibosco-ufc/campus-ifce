@@ -1,0 +1,211 @@
+import json
+from typing import Dict, List, Any
+
+
+def gerar_html_cena_3d(
+    cena: Dict[str, List[Dict[str, Any]]],
+    altura_px: int = 620,
+) -> str:
+    """Gera uma página HTML autônoma com Three.js para renderizar a cena 3D."""
+    cena_json = json.dumps(cena, ensure_ascii=False)
+
+    return f"""<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    * {{ box-sizing: border-box; margin: 0; padding: 0; }}
+    body {{
+      overflow: hidden;
+      background: #11161d;
+      font-family: system-ui, -apple-system, sans-serif;
+    }}
+    #cena-container {{
+      width: 100vw;
+      height: {altura_px}px;
+      position: relative;
+    }}
+    #info {{
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      background: rgba(17, 22, 29, 0.82);
+      color: #e6edf3;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      line-height: 1.4;
+      pointer-events: none;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }}
+    #legenda {{
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      display: flex;
+      gap: 12px;
+      background: rgba(17, 22, 29, 0.82);
+      color: #e6edf3;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }}
+    .dot {{
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      margin-right: 5px;
+      vertical-align: middle;
+    }}
+  </style>
+  <script type="importmap">
+    {{
+      "imports": {{
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+      }}
+    }}
+  </script>
+</head>
+<body>
+  <div id="cena-container">
+    <div id="info">
+      <strong>Campus IFCE 3D (Base)</strong><br />
+      Arraste para girar · Scroll para zoom · Botão direito para mover
+    </div>
+    <div id="legenda">
+      <span><i class="dot" style="background:#d9d4c7"></i>Paredes Externas</span>
+      <span><i class="dot" style="background:#8aa1b1"></i>Paredes Internas</span>
+      <span><i class="dot" style="background:#c97b3e"></i>Portas</span>
+      <span><i class="dot" style="background:#556b5d"></i>Pisos</span>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import {{ OrbitControls }} from 'three/addons/controls/OrbitControls.js';
+
+    const cenaDados = {cena_json};
+
+    const container = document.getElementById('cena-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#1a222d');
+
+    const camera = new THREE.PerspectiveCamera(
+      55,
+      container.clientWidth / container.clientHeight,
+      0.5,
+      1500
+    );
+
+    const renderer = new THREE.WebGLRenderer({{ antialias: true }});
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.maxPolarAngle = Math.PI / 2 - 0.02;
+
+    // Iluminação
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x3b4856, 1.2);
+    hemiLight.position.set(0, 120, 0);
+    scene.add(hemiLight);
+
+    const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
+    dirLight.position.set(80, 140, 60);
+    scene.add(dirLight);
+
+    // Grade de referência no chão (y = 0)
+    const grid = new THREE.GridHelper(300, 60, 0x3b4856, 0x26303d);
+    grid.position.y = -0.02;
+    scene.add(grid);
+
+    const grupoCampus = new THREE.Group();
+    scene.add(grupoCampus);
+
+    // Materiais
+    const matParedeExt = new THREE.MeshStandardMaterial({{ color: 0xd9d4c7, roughness: 0.85 }});
+    const matParedeInt = new THREE.MeshStandardMaterial({{ color: 0x8aa1b1, roughness: 0.8 }});
+    const matDivisoria = new THREE.MeshStandardMaterial({{ color: 0xaab7c4, roughness: 0.7 }});
+    const matPiso = new THREE.MeshStandardMaterial({{ color: 0x556b5d, roughness: 0.9, side: THREE.DoubleSide }});
+    const matPorta = new THREE.MeshStandardMaterial({{ color: 0xc97b3e, roughness: 0.6 }});
+
+    // 1. Pisos
+    for (const piso of cenaDados.pisos || []) {{
+      const pts = piso.contorno || [];
+      if (pts.length < 3) continue;
+      const shape = new THREE.Shape();
+      shape.moveTo(pts[0][0], -pts[0][2]);
+      for (let i = 1; i < pts.length; i++) {{
+        shape.lineTo(pts[i][0], -pts[i][2]);
+      }}
+      const geom = new THREE.ShapeGeometry(shape);
+      const mesh = new THREE.Mesh(geom, matPiso);
+      mesh.rotation.x = -Math.PI / 2;
+      mesh.position.y = pts[0][1] + 0.02;
+      grupoCampus.add(mesh);
+    }}
+
+    // 2. Paredes
+    for (const w of cenaDados.paredes || []) {{
+      const comp = Math.max(w.comprimento || 0, 0.1);
+      const alt = Math.max(w.altura || 3.0, 0.2);
+      const esp = Math.max(w.espessura || 0.15, 0.05);
+
+      const tipo = (w.tipo || '').toLowerCase();
+      let mat = matParedeInt;
+      if (tipo.includes('exterior')) mat = matParedeExt;
+      if (tipo.includes('divis')) mat = matDivisoria;
+
+      const geom = new THREE.BoxGeometry(comp, alt, esp);
+      const mesh = new THREE.Mesh(geom, mat);
+      mesh.position.set(w.centro[0], w.centro[1], w.centro[2]);
+      mesh.rotation.y = -w.angulo_y;
+      grupoCampus.add(mesh);
+    }}
+
+    // 3. Portas
+    const geomPorta = new THREE.BoxGeometry(0.9, 2.1, 0.18);
+    for (const p of cenaDados.portas || []) {{
+      const mesh = new THREE.Mesh(geomPorta, matPorta);
+      mesh.position.set(p.posicao[0], p.posicao[1] + 1.05, p.posicao[2]);
+      mesh.rotation.y = THREE.MathUtils.degToRad(p.rotacao_graus || 0);
+      grupoCampus.add(mesh);
+    }}
+
+    // Enquadra automaticamente a câmera no centro do campus
+    const box = new THREE.Box3().setFromObject(grupoCampus);
+    const center = new THREE.Vector3();
+    const size = new THREE.Vector3();
+    box.getCenter(center);
+    box.getSize(size);
+
+    const maxDim = Math.max(size.x, size.y, size.z, 20);
+    camera.position.set(
+      center.x + maxDim * 0.65,
+      center.y + maxDim * 0.55,
+      center.z + maxDim * 0.75
+    );
+    controls.target.copy(center);
+    controls.update();
+
+    window.addEventListener('resize', () => {{
+      camera.aspect = container.clientWidth / container.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(container.clientWidth, container.clientHeight);
+    }});
+
+    function animate() {{
+      requestAnimationFrame(animate);
+      controls.update();
+      renderer.render(scene, camera);
+    }}
+    animate();
+  </script>
+</body>
+</html>
+"""
