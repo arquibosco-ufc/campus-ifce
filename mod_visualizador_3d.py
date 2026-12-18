@@ -93,7 +93,6 @@ def gerar_html_cena_3d(
 
     /* Paleta de Blocos do Jogo */
     #paleta-blocos {{
-        #paleta-blocos {{
       display: none;
       position: absolute;
       bottom: 48px;
