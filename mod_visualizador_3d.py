@@ -8,13 +8,15 @@ def gerar_html_cena_3d(
     altura_px: int = 620,
     velocidade_base: float = 12.0,
     velocidade_corrida: float = 28.0,
+    mostrar_paredes_base: bool = True,
 ) -> str:
-    """Gera uma página HTML autônoma com Three.js + Modo Criativo."""
+    """Gera uma página HTML autônoma com Three.js + Modo Criativo + Jogo de Blocos."""
     cena_json = json.dumps(cena, ensure_ascii=False)
     js_criativo = gerar_js_modo_criativo(
         velocidade_base=velocidade_base,
         velocidade_corrida=velocidade_corrida,
     )
+    mostrar_paredes_js = "true" if mostrar_paredes_base else "false"
 
     return f"""<!DOCTYPE html>
 <html lang="pt-BR">
@@ -36,7 +38,7 @@ def gerar_html_cena_3d(
       position: absolute;
       top: 12px;
       left: 12px;
-      background: rgba(17, 22, 29, 0.85);
+      background: rgba(17, 22, 29, 0.88);
       color: #e6edf3;
       padding: 8px 12px;
       border-radius: 8px;
@@ -51,7 +53,7 @@ def gerar_html_cena_3d(
       right: 12px;
       display: flex;
       gap: 6px;
-      background: rgba(17, 22, 29, 0.85);
+      background: rgba(17, 22, 29, 0.88);
       padding: 6px;
       border-radius: 8px;
       border: 1px solid rgba(255, 255, 255, 0.12);
@@ -88,6 +90,59 @@ def gerar_html_cena_3d(
     }}
     #mira::before {{ left: 5px; top: 0; width: 2px; height: 12px; }}
     #mira::after {{ top: 5px; left: 0; height: 2px; width: 12px; }}
+
+    /* Paleta de Blocos do Jogo */
+    #paleta-blocos {{
+      display: none;
+      position: absolute;
+      bottom: 48px;
+      left: 50%;
+      transform: translateX(-50%);
+      gap: 8px;
+      background: rgba(17, 22, 29, 0.92);
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      align-items: center;
+      flex-wrap: nowrap;
+    }}
+    #paleta-blocos.visivel {{
+      display: flex;
+    }}
+    .btn-bloco {{
+      background: #1f2937;
+      color: #e6edf3;
+      border: 2px solid transparent;
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }}
+    .btn-bloco.selecionado {{
+      border-color: #3fb950;
+      background: #243b2a;
+    }}
+    #btn-limpar-blocos {{
+      background: #5c2124;
+      color: #ffdcd7;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      cursor: pointer;
+      margin-left: 6px;
+    }}
+    #contador-blocos {{
+      color: #8b949e;
+      font-size: 12px;
+      margin-left: 6px;
+      white-space: nowrap;
+    }}
+
     #legenda {{
       position: absolute;
       bottom: 12px;
@@ -127,9 +182,34 @@ def gerar_html_cena_3d(
     </div>
     <div id="controles-modo">
       <button id="btn-orbita" class="ativo">Órbita</button>
-      <button id="btn-criativo">Modo Criativo (WASD)</button>
+      <button id="btn-montar">Montar Blocos</button>
+      <button id="btn-criativo">Andar (WASD)</button>
     </div>
     <div id="mira"></div>
+
+    <div id="paleta-blocos">
+      <button class="btn-bloco selecionado" data-tipo="didatico">
+        <i class="dot" style="background:#3b82f6"></i>Bloco Didático
+      </button>
+      <button class="btn-bloco" data-tipo="laboratorio">
+        <i class="dot" style="background:#10b981"></i>Laboratório
+      </button>
+      <button class="btn-bloco" data-tipo="auditorio">
+        <i class="dot" style="background:#f59e0b"></i>Auditório
+      </button>
+      <button class="btn-bloco" data-tipo="biblioteca">
+        <i class="dot" style="background:#8b5cf6"></i>Biblioteca
+      </button>
+      <button class="btn-bloco" data-tipo="quadra">
+        <i class="dot" style="background:#ef4444"></i>Quadra
+      </button>
+      <button class="btn-bloco" data-tipo="arvore">
+        <i class="dot" style="background:#22c55e"></i>Árvore
+      </button>
+      <button id="btn-limpar-blocos">Limpar</button>
+      <span id="contador-blocos">0 blocos</span>
+    </div>
+
     <div id="legenda">
       <span><i class="dot" style="background:#d9d4c7"></i>Paredes Externas</span>
       <span><i class="dot" style="background:#8aa1b1"></i>Paredes Internas</span>
@@ -144,6 +224,7 @@ def gerar_html_cena_3d(
     import {{ PointerLockControls }} from 'three/addons/controls/PointerLockControls.js';
 
     const cenaDados = {cena_json};
+    const mostrarParedesBase = {mostrar_paredes_js};
 
     const container = document.getElementById('cena-container');
     const scene = new THREE.Scene();
@@ -202,29 +283,31 @@ def gerar_html_cena_3d(
       grupoCampus.add(mesh);
     }}
 
-    for (const w of cenaDados.paredes || []) {{
-      const comp = Math.max(w.comprimento || 0, 0.1);
-      const alt = Math.max(w.altura || 3.0, 0.2);
-      const esp = Math.max(w.espessura || 0.15, 0.05);
+    if (mostrarParedesBase) {{
+      for (const w of cenaDados.paredes || []) {{
+        const comp = Math.max(w.comprimento || 0, 0.1);
+        const alt = Math.max(w.altura || 3.0, 0.2);
+        const esp = Math.max(w.espessura || 0.15, 0.05);
 
-      const tipo = (w.tipo || '').toLowerCase();
-      let mat = matParedeInt;
-      if (tipo.includes('exterior')) mat = matParedeExt;
-      if (tipo.includes('divis')) mat = matDivisoria;
+        const tipo = (w.tipo || '').toLowerCase();
+        let mat = matParedeInt;
+        if (tipo.includes('exterior')) mat = matParedeExt;
+        if (tipo.includes('divis')) mat = matDivisoria;
 
-      const geom = new THREE.BoxGeometry(comp, alt, esp);
-      const mesh = new THREE.Mesh(geom, mat);
-      mesh.position.set(w.centro[0], w.centro[1], w.centro[2]);
-      mesh.rotation.y = -w.angulo_y;
-      grupoCampus.add(mesh);
-    }}
+        const geom = new THREE.BoxGeometry(comp, alt, esp);
+        const mesh = new THREE.Mesh(geom, mat);
+        mesh.position.set(w.centro[0], w.centro[1], w.centro[2]);
+        mesh.rotation.y = -w.angulo_y;
+        grupoCampus.add(mesh);
+      }}
 
-    const geomPorta = new THREE.BoxGeometry(0.9, 2.1, 0.18);
-    for (const p of cenaDados.portas || []) {{
-      const mesh = new THREE.Mesh(geomPorta, matPorta);
-      mesh.position.set(p.posicao[0], p.posicao[1] + 1.05, p.posicao[2]);
-      mesh.rotation.y = THREE.MathUtils.degToRad(p.rotacao_graus || 0);
-      grupoCampus.add(mesh);
+      const geomPorta = new THREE.BoxGeometry(0.9, 2.1, 0.18);
+      for (const p of cenaDados.portas || []) {{
+        const mesh = new THREE.Mesh(geomPorta, matPorta);
+        mesh.position.set(p.posicao[0], p.posicao[1] + 1.05, p.posicao[2]);
+        mesh.rotation.y = THREE.MathUtils.degToRad(p.rotacao_graus || 0);
+        grupoCampus.add(mesh);
+      }}
     }}
 
     const box = new THREE.Box3().setFromObject(grupoCampus);
@@ -244,6 +327,185 @@ def gerar_html_cena_3d(
 
     {js_criativo}
 
+    // =====================================================
+    // MODO MONTAR BLOCOS (JOGO DE CONSTRUÇÃO DO CAMPUS)
+    // =====================================================
+    const CATALOGO_BLOCOS = {{
+      didatico:    {{ nome: 'Bloco Didático', w: 12, h: 7,   d: 8,  cor: 0x3b82f6 }},
+      laboratorio: {{ nome: 'Laboratório',    w: 10, h: 4.5, d: 8,  cor: 0x10b981 }},
+      auditorio:   {{ nome: 'Auditório',      w: 14, h: 6,   d: 10, cor: 0xf59e0b }},
+      biblioteca:  {{ nome: 'Biblioteca',     w: 12, h: 5.5, d: 10, cor: 0x8b5cf6 }},
+      quadra:      {{ nome: 'Quadra',         w: 20, h: 0.6, d: 12, cor: 0xef4444 }},
+      arvore:      {{ nome: 'Árvore',         w: 2.5, h: 5,  d: 2.5, cor: 0x22c55e }},
+    }};
+
+    let tipoSelecionado = 'didatico';
+    let rotacaoAtual = 0;
+    const SNAP_GRID = 2; // encaixe de 2 metros
+
+    const grupoBlocos = new THREE.Group();
+    scene.add(grupoBlocos);
+
+    const planoChao = new THREE.Mesh(
+      new THREE.PlaneGeometry(1000, 1000),
+      new THREE.MeshBasicMaterial({{ visible: false }})
+    );
+    planoChao.rotation.x = -Math.PI / 2;
+    scene.add(planoChao);
+
+    const raycaster = new THREE.Raycaster();
+    const mouse = new THREE.Vector2();
+
+    let fantasma = null;
+    function criarFantasma() {{
+      if (fantasma) scene.remove(fantasma);
+      const spec = CATALOGO_BLOCOS[tipoSelecionado];
+      if (tipoSelecionado === 'arvore') {{
+        const g = new THREE.ConeGeometry(spec.w * 0.9, spec.h, 8);
+        fantasma = new THREE.Mesh(g, new THREE.MeshStandardMaterial({{
+          color: spec.cor, transparent: true, opacity: 0.55
+        }}));
+      }} else {{
+        const g = new THREE.BoxGeometry(spec.w, spec.h, spec.d);
+        fantasma = new THREE.Mesh(g, new THREE.MeshStandardMaterial({{
+          color: spec.cor, transparent: true, opacity: 0.55
+        }}));
+      }}
+      fantasma.visible = (modoAtivo === 'montar');
+      fantasma.rotation.y = rotacaoAtual;
+      scene.add(fantasma);
+    }}
+    criarFantasma();
+
+    function atualizarContador() {{
+      document.getElementById('contador-blocos').textContent =
+        `${{grupoBlocos.children.length}} bloco${{grupoBlocos.children.length === 1 ? '' : 's'}}`;
+    }}
+
+    function criarMeshBloco(tipo, pos, rotY) {{
+      const spec = CATALOGO_BLOCOS[tipo];
+      let mesh;
+      if (tipo === 'arvore') {{
+        mesh = new THREE.Group();
+        const tronco = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.35, 0.45, 2.2, 8),
+          new THREE.MeshStandardMaterial({{ color: 0x6b4423, roughness: 0.9 }})
+        );
+        tronco.position.y = 1.1;
+        const copa = new THREE.Mesh(
+          new THREE.ConeGeometry(spec.w * 0.9, spec.h - 1.2, 8),
+          new THREE.MeshStandardMaterial({{ color: spec.cor, roughness: 0.8 }})
+        );
+        copa.position.y = 2.2 + (spec.h - 1.2) / 2;
+        mesh.add(tronco, copa);
+        mesh.position.set(pos.x, 0, pos.z);
+      }} else {{
+        const geom = new THREE.BoxGeometry(spec.w, spec.h, spec.d);
+        const mat = new THREE.MeshStandardMaterial({{ color: spec.cor, roughness: 0.6 }});
+        mesh = new THREE.Mesh(geom, mat);
+        mesh.position.set(pos.x, spec.h / 2, pos.z);
+        mesh.rotation.y = rotY;
+      }}
+      return mesh;
+    }}
+
+    const btnMontar = document.getElementById('btn-montar');
+    const paletaBlocos = document.getElementById('paleta-blocos');
+    const infoEl = document.getElementById('info');
+    const btnOrbita = document.getElementById('btn-orbita');
+    const btnCriativo = document.getElementById('btn-criativo');
+
+    btnMontar.addEventListener('click', () => {{
+      modoAtivo = 'montar';
+      btnMontar.classList.add('ativo');
+      btnOrbita.classList.remove('ativo');
+      btnCriativo.classList.remove('ativo');
+      paletaBlocos.classList.add('visivel');
+      document.getElementById('mira').style.display = 'none';
+      controls.enabled = true;
+      if (fantasma) fantasma.visible = true;
+      infoEl.innerHTML = '<strong>Modo Montagem</strong><br />Clique para colocar · R para girar · Shift+Clique para apagar';
+    }});
+
+    btnOrbita.addEventListener('click', () => {{
+      paletaBlocos.classList.remove('visivel');
+      if (fantasma) fantasma.visible = false;
+    }});
+    btnCriativo.addEventListener('click', () => {{
+      paletaBlocos.classList.remove('visivel');
+      if (fantasma) fantasma.visible = false;
+    }});
+
+    document.querySelectorAll('.btn-bloco').forEach(btn => {{
+      btn.addEventListener('click', () => {{
+        document.querySelectorAll('.btn-bloco').forEach(b => b.classList.remove('selecionado'));
+        btn.classList.add('selecionado');
+        tipoSelecionado = btn.dataset.tipo;
+        criarFantasma();
+      }});
+    }});
+
+    document.getElementById('btn-limpar-blocos').addEventListener('click', () => {{
+      while (grupoBlocos.children.length > 0) {{
+        grupoBlocos.remove(grupoBlocos.children[0]);
+      }}
+      atualizarContador();
+    }});
+
+    window.addEventListener('keydown', (e) => {{
+      if (modoAtivo === 'montar' && (e.key === 'r' || e.key === 'R')) {{
+        rotacaoAtual = (rotacaoAtual + Math.PI / 2) % (Math.PI * 2);
+        if (fantasma) fantasma.rotation.y = rotacaoAtual;
+      }}
+    }});
+
+    renderer.domElement.addEventListener('pointermove', (e) => {{
+      if (modoAtivo !== 'montar' || !fantasma) return;
+      const rect = renderer.domElement.getBoundingClientRect();
+      mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(mouse, camera);
+      const hits = raycaster.intersectObject(planoChao);
+      if (hits.length > 0) {{
+        const p = hits[0].point;
+        const spec = CATALOGO_BLOCOS[tipoSelecionado];
+        const sx = Math.round(p.x / SNAP_GRID) * SNAP_GRID;
+        const sz = Math.round(p.z / SNAP_GRID) * SNAP_GRID;
+        fantasma.position.set(sx, spec.h / 2, sz);
+        fantasma.visible = true;
+      }}
+    }});
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {{
+      if (modoAtivo !== 'montar' || e.button !== 0) return;
+      const rect = renderer.domElement.getBoundingClientRect();
+      mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(mouse, camera);
+
+      // Shift + Clique remove o bloco clicado
+      if (e.shiftKey) {{
+        const hitsBlocos = raycaster.intersectObjects(grupoBlocos.children, true);
+        if (hitsBlocos.length > 0) {{
+          let obj = hitsBlocos[0].object;
+          while (obj.parent && obj.parent !== grupoBlocos) obj = obj.parent;
+          grupoBlocos.remove(obj);
+          atualizarContador();
+        }}
+        return;
+      }}
+
+      const hits = raycaster.intersectObject(planoChao);
+      if (hits.length > 0) {{
+        const p = hits[0].point;
+        const sx = Math.round(p.x / SNAP_GRID) * SNAP_GRID;
+        const sz = Math.round(p.z / SNAP_GRID) * SNAP_GRID;
+        const novoBloco = criarMeshBloco(tipoSelecionado, {{ x: sx, z: sz }}, rotacaoAtual);
+        grupoBlocos.add(novoBloco);
+        atualizarContador();
+      }}
+    }});
+
     window.addEventListener('resize', () => {{
       camera.aspect = container.clientWidth / container.clientHeight;
       camera.updateProjectionMatrix();
@@ -252,7 +514,7 @@ def gerar_html_cena_3d(
 
     function animate() {{
       requestAnimationFrame(animate);
-      if (modoAtivo === 'orbita') {{
+      if (modoAtivo === 'orbita' || modoAtivo === 'montar') {{
         controls.update();
       }} else {{
         atualizarModoCriativo();
