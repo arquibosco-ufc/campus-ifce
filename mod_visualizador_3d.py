@@ -1,6 +1,7 @@
 import json
 from typing import Dict, List, Any
 from mod_modo_criativo import gerar_js_modo_criativo
+from mod_atmosfera import gerar_js_atmosfera
 
 
 def gerar_html_cena_3d(
@@ -14,6 +15,7 @@ def gerar_html_cena_3d(
 ) -> str:
     cena_json = json.dumps(cena, ensure_ascii=False)
     modelos_glb_json = json.dumps(modelos_glb or {}, ensure_ascii=False)
+    js_atmosfera = gerar_js_atmosfera()
     js_criativo = gerar_js_modo_criativo(
         velocidade_base=velocidade_base,
         velocidade_corrida=velocidade_corrida,
@@ -411,6 +413,7 @@ def gerar_html_cena_3d(
     controls.update();
 
     {js_criativo}
+    {js_atmosfera}
 
     // =====================================================
     // BASE LIMPA DO CAMPUS (Ruas, Calçadas e Pátio Central)
@@ -833,10 +836,17 @@ def gerar_html_cena_3d(
       curvaWalk = new THREE.CatmullRomCurve3(pts);
       const tuboGeom = new THREE.TubeGeometry(curvaWalk, 90, 0.48, 8, false);
       const tubo = new THREE.Mesh(
-        tuboGeom,
-        new THREE.MeshStandardMaterial({{ color: 0x2f81f7, emissive: 0x103875 }})
-      );
-      grupoRota.add(tubo);
+         tuboGeom,
+         new THREE.MeshStandardMaterial({{
+           color: 0x38bdf8,
+           emissive: 0x0284c7,
+           depthTest: false,
+           transparent: true,
+           opacity: 0.95,
+         }})
+       );
+       tubo.renderOrder = 999;
+       grupoRota.add(tubo);
 
       // Marcadores de início e fim
       const mIni = new THREE.Mesh(
@@ -1039,7 +1049,8 @@ def gerar_html_cena_3d(
     }});
 
     function animate() {{
-      requestAnimationFrame(animate);
+     requestAnimationFrame(animate);
+     atualizarAtmosfera();
 
       if (emWalkthrough && curvaWalk) {{
         progressoWalk += 0.0022;
