@@ -10,8 +10,10 @@ def gerar_html_cena_3d(
     velocidade_corrida: float = 28.0,
     mostrar_paredes_base: bool = False,
     base_mapa: Dict[str, Any] | None = None,
+    modelos_glb: Dict[str, str] | None = None,
 ) -> str:
     cena_json = json.dumps(cena, ensure_ascii=False)
+    modelos_glb_json = json.dumps(modelos_glb or {}, ensure_ascii=False)
     js_criativo = gerar_js_modo_criativo(
         velocidade_base=velocidade_base,
         velocidade_corrida=velocidade_corrida,
@@ -341,6 +343,10 @@ def gerar_html_cena_3d(
       1500
     );
 
+    import {{ GLTFLoader }} from 'three/addons/loaders/GLTFLoader.js';
+    const modelosGLB = {modelos_glb_json};
+    const gltfLoader = new GLTFLoader();
+
     const renderer = new THREE.WebGLRenderer({{ antialias: true }});
     renderer.setSize(container.clientWidth, container.clientHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -521,6 +527,17 @@ def gerar_html_cena_3d(
     }}
 
     function criarGeometriaBloco(tipo, pavimentos) {{
+      if (modelosGLB[tipo]) {{
+        gltfLoader.load(modelosGLB[tipo], (gltf) => {{
+          const modelo = gltf.scene;
+          // Opcional: ajuste fino se o Revit vier rotacionado ou fora de escala
+          // modelo.scale.set(1, 1, 1);
+          // modelo.rotation.y = 0;
+          grupo.add(modelo);
+        }});
+        grupo.userData = {{ tipo, pavimentos: spec.maxPav, ehRevit: true }};
+        return grupo;
+      }}
       const spec = CATALOGO_BLOCOS[tipo];
       const grupo = new THREE.Group();
       const mat = new THREE.MeshStandardMaterial({{ color: spec.cor, roughness: 0.62 }});
