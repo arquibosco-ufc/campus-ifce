@@ -9,9 +9,10 @@ def gerar_html_cena_3d(
     velocidade_base: float = 12.0,
     velocidade_corrida: float = 28.0,
     mostrar_paredes_base: bool = True,
+    base_mapa: Dict[str, Any] | None = None,
 ) -> str:
-    """Gera HTML autônomo com Three.js + Encaixe Guiado + Volumetria Detalhada dos 24 Setores do IFCE."""
     cena_json = json.dumps(cena, ensure_ascii=False)
+    base_mapa_json = json.dumps(base_mapa or {}, ensure_ascii=False)
     js_criativo = gerar_js_modo_criativo(
         velocidade_base=velocidade_base,
         velocidade_corrida=velocidade_corrida,
@@ -237,6 +238,7 @@ def gerar_html_cena_3d(
 
     const cenaDados = {cena_json};
     const mostrarParedesBase = {mostrar_paredes_js};
+    const baseMapaDados = {base_mapa_json};
 
     const container = document.getElementById('cena-container');
     const scene = new THREE.Scene();
@@ -331,6 +333,51 @@ def gerar_html_cena_3d(
     controls.update();
 
     {js_criativo}
+
+    // =====================================================
+    // BASE VETORIZADA DO GOOGLE MAPS (77 polígonos)
+    // =====================================================
+    const grupoMapaGoogle = new THREE.Group();
+    scene.add(grupoMapaGoogle);
+
+    const matBaseMapa = new THREE.MeshStandardMaterial({{
+      color: 0x3b4856,
+      roughness: 0.9,
+      transparent: true,
+      opacity: 0.45,
+      side: THREE.DoubleSide,
+    }});
+    const matBordaMapa = new THREE.LineBasicMaterial({{
+      color: 0x6e7f91,
+      transparent: true,
+      opacity: 0.5,
+    }});
+
+    for (const poly of baseMapaDados.poligonos || []) {{
+      const pts = poly.pontos || [];
+      if (pts.length < 3) continue;
+
+      const shape = new THREE.Shape();
+      shape.moveTo(pts[0][0], -pts[0][1]);
+      for (let i = 1; i < pts.length; i++) {{
+        shape.lineTo(pts[i][0], -pts[i][1]);
+      }}
+      shape.closePath();
+
+      const geom = new THREE.ShapeGeometry(shape);
+      const mesh = new THREE.Mesh(geom, matBaseMapa);
+      mesh.rotation.x = -Math.PI / 2;
+      mesh.position.y = 0.01;
+      grupoMapaGoogle.add(mesh);
+
+      const borda = new THREE.LineSegments(
+        new THREE.EdgesGeometry(geom),
+        matBordaMapa
+      );
+      borda.rotation.x = -Math.PI / 2;
+      borda.position.y = 0.03;
+      grupoMapaGoogle.add(borda);
+    }}
 
     // =====================================================
     // CATÁLOGO OFICIAL — 24 SETORES COM GABARITO E ENCAIXE
