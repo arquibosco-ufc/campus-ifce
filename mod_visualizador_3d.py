@@ -527,6 +527,8 @@ def gerar_html_cena_3d(
     }}
 
     function criarGeometriaBloco(tipo, pavimentos) {{
+      const spec = CATALOGO_BLOCOS[tipo];
+      const grupo = new THREE.Group();
       if (modelosGLB[tipo]) {{
         gltfLoader.load(modelosGLB[tipo], (gltf) => {{
           const modelo = gltf.scene;
@@ -537,9 +539,7 @@ def gerar_html_cena_3d(
         }});
         grupo.userData = {{ tipo, pavimentos: spec.maxPav, ehRevit: true }};
         return grupo;
-      }}
-      const spec = CATALOGO_BLOCOS[tipo];
-      const grupo = new THREE.Group();
+      }}      
       const mat = new THREE.MeshStandardMaterial({{ color: spec.cor, roughness: 0.62 }});
       const matConcreto = new THREE.MeshStandardMaterial({{ color: 0xb0b8c1, roughness: 0.85 }});
       const matArco = new THREE.MeshStandardMaterial({{ color: 0xe6edf3, roughness: 0.45, metalness: 0.15 }});
