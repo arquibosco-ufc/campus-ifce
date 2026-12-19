@@ -5,14 +5,13 @@ from mod_modo_criativo import gerar_js_modo_criativo
 
 def gerar_html_cena_3d(
     cena: Dict[str, List[Dict[str, Any]]],
-    altura_px: int = 620,
+    altura_px: int = 720,
     velocidade_base: float = 12.0,
     velocidade_corrida: float = 28.0,
-    mostrar_paredes_base: bool = True,
+    mostrar_paredes_base: bool = False,
     base_mapa: Dict[str, Any] | None = None,
 ) -> str:
     cena_json = json.dumps(cena, ensure_ascii=False)
-    base_mapa_json = json.dumps(base_mapa or {}, ensure_ascii=False)
     js_criativo = gerar_js_modo_criativo(
         velocidade_base=velocidade_base,
         velocidade_corrida=velocidade_corrida,
@@ -39,7 +38,7 @@ def gerar_html_cena_3d(
       position: absolute;
       top: 12px;
       left: 12px;
-      max-width: 320px;
+      max-width: 330px;
       background: rgba(17, 22, 29, 0.90);
       color: #e6edf3;
       padding: 8px 12px;
@@ -53,9 +52,9 @@ def gerar_html_cena_3d(
     #ficha-bloco {{
       display: none;
       position: absolute;
-      top: 76px;
+      top: 78px;
       left: 12px;
-      max-width: 280px;
+      max-width: 290px;
       background: rgba(17, 22, 29, 0.92);
       color: #e6edf3;
       padding: 8px 12px;
@@ -92,6 +91,71 @@ def gerar_html_cena_3d(
       background: #2f81f7;
       color: #ffffff;
       border-color: #2f81f7;
+    }}
+    #painel-rotas {{
+      display: none;
+      position: absolute;
+      top: 60px;
+      right: 12px;
+      width: 290px;
+      background: rgba(17, 22, 29, 0.94);
+      color: #e6edf3;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(47, 129, 247, 0.45);
+      z-index: 10;
+      font-size: 12px;
+    }}
+    #painel-rotas.visivel {{
+      display: block;
+    }}
+    #painel-rotas label {{
+      display: block;
+      color: #8b949e;
+      margin-top: 8px;
+      margin-bottom: 3px;
+      font-size: 11px;
+    }}
+    #painel-rotas select {{
+      width: 100%;
+      background: #0d1117;
+      color: #e6edf3;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 6px;
+      padding: 6px;
+      font-size: 12px;
+    }}
+    .btn-rota {{
+      width: 100%;
+      margin-top: 10px;
+      padding: 7px 10px;
+      border-radius: 6px;
+      border: none;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }}
+    #btn-tracar-rota {{
+      background: #2f81f7;
+      color: #fff;
+    }}
+    #btn-walkthrough {{
+      background: #238636;
+      color: #fff;
+    }}
+    #btn-parar-walk {{
+      background: #5c2124;
+      color: #ffdcd7;
+      display: none;
+    }}
+    #resumo-rota {{
+      margin-top: 10px;
+      padding: 8px;
+      border-radius: 6px;
+      background: rgba(47, 129, 247, 0.12);
+      border: 1px solid rgba(47, 129, 247, 0.35);
+      line-height: 1.45;
+      display: none;
     }}
     #mira {{
       display: none;
@@ -210,11 +274,38 @@ def gerar_html_cena_3d(
       Arraste para girar · Scroll para zoom · Botão direito para mover
     </div>
     <div id="ficha-bloco"></div>
+
     <div id="controles-modo">
       <button id="btn-orbita" class="ativo">Órbita</button>
       <button id="btn-montar">Montar Blocos</button>
+      <button id="btn-rotas">Rotas &amp; Cutscene</button>
       <button id="btn-criativo">Andar (WASD)</button>
     </div>
+
+    <div id="painel-rotas">
+      <strong>🗺️ Navegação Interna (Estilo Maps)</strong>
+      <label for="sel-origem">Origem</label>
+      <select id="sel-origem"></select>
+
+      <label for="sel-destino">Destino</label>
+      <select id="sel-destino"></select>
+
+      <label for="sel-andar">Andar do Destino</label>
+      <select id="sel-andar">
+        <option value="0">Térreo (0º)</option>
+        <option value="1">1º Andar (Escada/Elevador)</option>
+        <option value="2">2º Andar (Escada/Elevador)</option>
+        <option value="3">3º Andar (Escada/Elevador)</option>
+        <option value="4">4º Andar (Escada/Elevador)</option>
+      </select>
+
+      <button id="btn-tracar-rota" class="btn-rota">Traçar Rota</button>
+      <button id="btn-walkthrough" class="btn-rota">▶ Reproduzir Walkthrough</button>
+      <button id="btn-parar-walk" class="btn-rota">■ Parar Cutscene</button>
+
+      <div id="resumo-rota"></div>
+    </div>
+
     <div id="mira"></div>
 
     <div id="paleta-blocos">
@@ -226,8 +317,8 @@ def gerar_html_cena_3d(
 
     <div id="legenda">
       <span><i class="dot" style="background:#3fb950"></i>Encaixe sugerido</span>
-      <span><i class="dot" style="background:#d9d4c7"></i>Paredes Base</span>
-      <span><i class="dot" style="background:#556b5d"></i>Pisos</span>
+      <span><i class="dot" style="background:#2f81f7"></i>Rota caminhável</span>
+      <span><i class="dot" style="background:#f0b429"></i>Escada / Elevador</span>
     </div>
   </div>
 
@@ -238,7 +329,6 @@ def gerar_html_cena_3d(
 
     const cenaDados = {cena_json};
     const mostrarParedesBase = {mostrar_paredes_js};
-    const baseMapaDados = {base_mapa_json};
 
     const container = document.getElementById('cena-container');
     const scene = new THREE.Scene();
@@ -269,19 +359,14 @@ def gerar_html_cena_3d(
     dirLight.position.set(90, 160, 80);
     scene.add(dirLight);
 
-    const grid = new THREE.GridHelper(300, 75, 0x3b4856, 0x26303d);
+    const grid = new THREE.GridHelper(260, 65, 0x3b4856, 0x26303d);
     grid.position.y = -0.02;
     scene.add(grid);
 
     const grupoCampus = new THREE.Group();
     scene.add(grupoCampus);
 
-    const matParedeExt = new THREE.MeshStandardMaterial({{ color: 0xd9d4c7, roughness: 0.85 }});
-    const matParedeInt = new THREE.MeshStandardMaterial({{ color: 0x8aa1b1, roughness: 0.8 }});
-    const matDivisoria = new THREE.MeshStandardMaterial({{ color: 0xaab7c4, roughness: 0.7 }});
-    const matPiso = new THREE.MeshStandardMaterial({{ color: 0x556b5d, roughness: 0.9, side: THREE.DoubleSide }});
-    const matPorta = new THREE.MeshStandardMaterial({{ color: 0xc97b3e, roughness: 0.6 }});
-
+    const matPiso = new THREE.MeshStandardMaterial({{ color: 0x3d4d44, roughness: 0.95, side: THREE.DoubleSide }});
     for (const piso of cenaDados.pisos || []) {{
       const pts = piso.contorno || [];
       if (pts.length < 3) continue;
@@ -293,129 +378,97 @@ def gerar_html_cena_3d(
       const geom = new THREE.ShapeGeometry(shape);
       const mesh = new THREE.Mesh(geom, matPiso);
       mesh.rotation.x = -Math.PI / 2;
-      mesh.position.y = pts[0][1] + 0.02;
+      mesh.position.y = pts[0][1] + 0.01;
       grupoCampus.add(mesh);
     }}
 
     if (mostrarParedesBase) {{
+      const matParede = new THREE.MeshStandardMaterial({{ color: 0xd9d4c7, roughness: 0.85 }});
       for (const w of cenaDados.paredes || []) {{
-        const comp = Math.max(w.comprimento || 0, 0.1);
-        const alt = Math.max(w.altura || 3.0, 0.2);
-        const esp = Math.max(w.espessura || 0.15, 0.05);
-        const tipo = (w.tipo || '').toLowerCase();
-        let mat = matParedeInt;
-        if (tipo.includes('exterior')) mat = matParedeExt;
-        if (tipo.includes('divis')) mat = matDivisoria;
-        const mesh = new THREE.Mesh(new THREE.BoxGeometry(comp, alt, esp), mat);
+        const mesh = new THREE.Mesh(
+          new THREE.BoxGeometry(Math.max(w.comprimento || 0, 0.1), Math.max(w.altura || 3.0, 0.2), Math.max(w.espessura || 0.15, 0.05)),
+          matParede
+        );
         mesh.position.set(w.centro[0], w.centro[1], w.centro[2]);
         mesh.rotation.y = -w.angulo_y;
-        grupoCampus.add(mesh);
-      }}
-
-      const geomPorta = new THREE.BoxGeometry(0.9, 2.1, 0.18);
-      for (const p of cenaDados.portas || []) {{
-        const mesh = new THREE.Mesh(geomPorta, matPorta);
-        mesh.position.set(p.posicao[0], p.posicao[1] + 1.05, p.posicao[2]);
-        mesh.rotation.y = THREE.MathUtils.degToRad(p.rotacao_graus || 0);
         grupoCampus.add(mesh);
       }}
     }}
 
     const box = new THREE.Box3().setFromObject(grupoCampus);
     const center = new THREE.Vector3();
-    const size = new THREE.Vector3();
     box.getCenter(center);
-    box.getSize(size);
     if (!isFinite(center.x)) center.set(0, 0, 0);
 
-    camera.position.set(center.x + 90, 95, center.z + 115);
+    camera.position.set(center.x + 85, 85, center.z + 105);
     controls.target.copy(center);
     controls.update();
 
     {js_criativo}
 
     // =====================================================
-    // BASE VETORIZADA DO GOOGLE MAPS (77 polígonos)
+    // BASE LIMPA DO CAMPUS (Ruas, Calçadas e Pátio Central)
     // =====================================================
-    const grupoMapaGoogle = new THREE.Group();
-    scene.add(grupoMapaGoogle);
+    const grupoBaseLimpa = new THREE.Group();
+    scene.add(grupoBaseLimpa);
 
-    const matBaseMapa = new THREE.MeshStandardMaterial({{
-      color: 0x3b4856,
-      roughness: 0.9,
-      transparent: true,
-      opacity: 0.45,
-      side: THREE.DoubleSide,
-    }});
-    const matBordaMapa = new THREE.LineBasicMaterial({{
-      color: 0x6e7f91,
-      transparent: true,
-      opacity: 0.5,
-    }});
+    const baseTerreno = new THREE.Mesh(
+      new THREE.PlaneGeometry(165, 110),
+      new THREE.MeshStandardMaterial({{ color: 0x26323a, roughness: 0.98 }})
+    );
+    baseTerreno.rotation.x = -Math.PI / 2;
+    baseTerreno.position.set(center.x, 0.0, center.z);
+    grupoBaseLimpa.add(baseTerreno);
 
-    for (const poly of baseMapaDados.poligonos || []) {{
-      const pts = poly.pontos || [];
-      if (pts.length < 3) continue;
-
-      const shape = new THREE.Shape();
-      shape.moveTo(pts[0][0], -pts[0][1]);
-      for (let i = 1; i < pts.length; i++) {{
-        shape.lineTo(pts[i][0], -pts[i][1]);
-      }}
-      shape.closePath();
-
-      const geom = new THREE.ShapeGeometry(shape);
-      const mesh = new THREE.Mesh(geom, matBaseMapa);
-      mesh.rotation.x = -Math.PI / 2;
-      mesh.position.y = 0.01;
-      grupoMapaGoogle.add(mesh);
-
-      const borda = new THREE.LineSegments(
-        new THREE.EdgesGeometry(geom),
-        matBordaMapa
-      );
-      borda.rotation.x = -Math.PI / 2;
-      borda.position.y = 0.03;
-      grupoMapaGoogle.add(borda);
-    }}
+    // Corredores/vias principais desenhados no chão
+    const matVia = new THREE.MeshStandardMaterial({{ color: 0x4b5563, roughness: 0.9 }});
+    const addVia = (x, z, w, d) => {{
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.06, d), matVia);
+      m.position.set(center.x + x, 0.03, center.z + z);
+      grupoBaseLimpa.add(m);
+    }};
+    addVia(0, 8, 130, 4.5);     // Eixo Leste-Oeste principal
+    addVia(-14, -4, 4.5, 82);   // Eixo Norte-Sul Oeste (Refeitório/Ginásio)
+    addVia(14, -4, 4.5, 82);    // Eixo Norte-Sul Leste (Central/Pesquisa)
+    addVia(0, -16, 95, 3.8);    // Eixo Norte (Bloco 3 / Construção Civil)
+    addVia(0, 32, 4.5, 18);     // Acesso da Entrada Principal ao Auditório/ADM
 
     // =====================================================
     // CATÁLOGO OFICIAL — 24 SETORES COM GABARITO E ENCAIXE
-    // Coordenadas (sx, sz) baseadas no mapa físico Térreo
     // =====================================================
-    const P = 3.2; // altura padrão por pavimento (m)
+    const P = 3.2;
     const CATALOGO_BLOCOS = {{
-      b1:  {{ num: '1',  nome: 'Auditórios / Setores ADM',        w: 62, d: 24, maxPav: 2, cor: 0x9b9bc7, sx: 14,  sz: 24,  forma: 'h_adm',         desc: '2 pav. em forma de H deslocado (clique p/ subir 2º andar)' }},
+      b1:  {{ num: '1',  nome: 'Auditórios / Setores ADM',        w: 62, d: 24, maxPav: 2, cor: 0x9b9bc7, sx: 14,  sz: 24,  forma: 'h_adm',         desc: '2 pav. em forma de H deslocado' }},
       b2:  {{ num: '2',  nome: 'Bloco da Pesquisa',               w: 16, d: 10, maxPav: 5, cor: 0xa2d49a, sx: 22,  sz: -26, forma: 'pilotis_torre', desc: 'Pilotis + caixa de escada + 5 pavimentos' }},
       b3:  {{ num: '3',  nome: 'Bloco de Salas e Estacionamento', w: 22, d: 24, maxPav: 5, cor: 0xe6a8a3, sx: -2,  sz: -22, forma: 'estac_h',       desc: 'Térreo + 1º estac., do 2º ao 5º salas em H' }},
       b4:  {{ num: '4',  nome: 'Bloco Teatro',                    w: 10, d: 10, maxPav: 2, cor: 0x6dc7e0, sx: -52, sz: 28,  forma: 'parcial_sup',   desc: 'Parte térreo e parte 1º pavimento' }},
       b5:  {{ num: '5',  nome: 'Casa de Artes',                   w: 14, d: 16, maxPav: 2, cor: 0x26b5c4, sx: -42, sz: 18,  forma: 'parcial_sup',   desc: 'Parte térreo e parte 1º andar superior' }},
-      b6:  {{ num: '6',  nome: 'Central',                         w: 18, d: 14, maxPav: 4, cor: 0xc93b3b, sx: 24,  sz: 12,  forma: 'padrao',        desc: '4 andares (clique no bloco p/ evoluir)' }},
+      b6:  {{ num: '6',  nome: 'Central',                         w: 18, d: 14, maxPav: 4, cor: 0xc93b3b, sx: 24,  sz: 12,  forma: 'padrao',        desc: '4 andares' }},
       b7:  {{ num: '7',  nome: 'Construção Civil',                w: 36, d: 9,  maxPav: 2, cor: 0x6488b8, sx: 30,  sz: -38, forma: 'padrao',        desc: 'Térreo + 1º andar superior' }},
       b8:  {{ num: '8',  nome: 'CSS (Serviço de Saúde)',          w: 16, d: 6,  maxPav: 1, cor: 0x4b8f6a, sx: -42, sz: 6,   forma: 'padrao',        desc: 'Somente térreo' }},
       b9:  {{ num: '9',  nome: 'Eletrotécnica',                   w: 16, d: 10, maxPav: 3, cor: 0xd9d259, sx: 42,  sz: -26, forma: 'padrao',        desc: 'Térreo + 2 pavimentos' }},
-      b10: {{ num: '10', nome: 'Ginásio / DEMEL / Patrimônio',    w: 16, d: 24, maxPav: 2, cor: 0x87567d, sx: -24, sz: 18,  forma: 'ginasio_arco',  desc: 'Pé-direito duplo + arco esportivo + bloco 2 pav. ao fundo' }},
+      b10: {{ num: '10', nome: 'Ginásio / DEMEL / Patrimônio',    w: 16, d: 24, maxPav: 2, cor: 0x87567d, sx: -24, sz: 18,  forma: 'ginasio_arco',  desc: 'Pé-direito duplo + arco esportivo' }},
       b11: {{ num: '11', nome: 'Incubadora',                      w: 6,  d: 6,  maxPav: 1, cor: 0x709652, sx: 18,  sz: 3,   forma: 'padrao',        desc: 'Somente térreo' }},
       b12: {{ num: '12', nome: 'Lab. Asfalto',                    w: 6,  d: 10, maxPav: 1, cor: 0xc4565e, sx: 53,  sz: -26, forma: 'padrao',        desc: 'Somente térreo' }},
       b13: {{ num: '13', nome: 'Lab. Fotovoltaica',               w: 8,  d: 6,  maxPav: 1, cor: 0xdf9b7a, sx: 26,  sz: -16, forma: 'padrao',        desc: 'Somente térreo' }},
-      b14: {{ num: '14', nome: 'Marcenaria / Almoxarifado',       w: 8,  d: 26, maxPav: 2, cor: 0xcbe089, sx: 58,  sz: 4,   forma: 'mezanino',      desc: 'Maior parte térreo com mezanino' }},
-      b15: {{ num: '15', nome: 'Mecânica',                        w: 18, d: 30, maxPav: 4, cor: 0x0f914f, sx: 44,  sz: -2,  forma: 'mecanica',      desc: 'Térreo + 2 mezaninos + trecho central 4 andares' }},
+      b14: {{ num: '14', nome: 'Marcenaria / Almoxarifado',       w: 8,  d: 26, maxPav: 2, cor: 0xcbe089, sx: 58,  sz: 4,   forma: 'mezanino',      desc: 'Térreo com mezanino' }},
+      b15: {{ num: '15', nome: 'Mecânica',                        w: 18, d: 30, maxPav: 4, cor: 0x0f914f, sx: 44,  sz: -2,  forma: 'mecanica',      desc: 'Térreo + 2 mezaninos + centro 4 andares' }},
       b16: {{ num: '16', nome: 'Mini Refeitório',                 w: 5,  d: 8,  maxPav: 1, cor: 0x9e9e9e, sx: -52, sz: -4,  forma: 'padrao',        desc: 'Somente térreo' }},
       b17: {{ num: '17', nome: 'Multimeios',                      w: 10, d: 6,  maxPav: 1, cor: 0x8c5a4a, sx: 44,  sz: 17,  forma: 'padrao',        desc: 'Somente térreo' }},
       b18: {{ num: '18', nome: 'Piscina',                         w: 14, d: 10, maxPav: 1, cor: 0x008fd5, sx: -2,  sz: 12,  forma: 'piscina',       desc: 'Lâmina d\\'água (térreo)' }},
-      b19: {{ num: '19', nome: 'Poliesportivo',                   w: 24, d: 24, maxPav: 2, cor: 0xd4d4d4, sx: -42, sz: -22, forma: 'poli_arco',     desc: 'Quadra pé-direito duplo em arco + bloco 2 andares' }},
+      b19: {{ num: '19', nome: 'Poliesportivo',                   w: 24, d: 24, maxPav: 2, cor: 0xd4d4d4, sx: -42, sz: -22, forma: 'poli_arco',     desc: 'Quadra em arco + bloco 2 andares' }},
       b20: {{ num: '20', nome: 'Química',                         w: 32, d: 6,  maxPav: 2, cor: 0x8ec441, sx: -32, sz: 0,   forma: 'padrao',        desc: 'Térreo + 1º andar superior' }},
-      b21: {{ num: '21', nome: 'Refeitório',                      w: 14, d: 22, maxPav: 1, cor: 0xe6be57, sx: -22, sz: -22, forma: 'arco_alto',     desc: 'Térreo bem alto com cobertura em arco esportivo' }},
+      b21: {{ num: '21', nome: 'Refeitório',                      w: 14, d: 22, maxPav: 1, cor: 0xe6be57, sx: -22, sz: -22, forma: 'arco_alto',     desc: 'Térreo alto com cobertura em arco' }},
       b22: {{ num: '22', nome: 'Relações Empresariais',           w: 6,  d: 6,  maxPav: 2, cor: 0xbf4d4d, sx: 24,  sz: 3,   forma: 'padrao',        desc: 'Térreo + 1º andar superior' }},
       b23: {{ num: '23', nome: 'Telemática / Biblioteca / Tur.',  w: 76, d: 8,  maxPav: 2, cor: 0xe6dbb5, sx: -10, sz: -6,  forma: 'padrao',        desc: 'Térreo + 1º andar superior' }},
-      b24: {{ num: '24', nome: 'Outros Blocos',                   w: 10, d: 10, maxPav: 1, cor: 0x6b4739, sx: -62, sz: -24, forma: 'padrao',        desc: 'Guaritas, depósitos, vestiários e garagem de ônibus' }},
+      b24: {{ num: '24', nome: 'Outros Blocos',                   w: 10, d: 10, maxPav: 1, cor: 0x6b4739, sx: -62, sz: -24, forma: 'padrao',        desc: 'Guaritas, depósitos, vestiários e garagem' }},
       arvore: {{ num: '🌳', nome: 'Árvore',                       w: 2.5, d: 2.5, maxPav: 1, cor: 0x2f6b2f, sx: null, sz: null, forma: 'arvore', desc: 'Vegetação para arborizar o pátio' }},
     }};
 
     let tipoSelecionado = 'b1';
     let rotacaoAtual = 0;
     const SNAP_GRID = 2;
-    const SNAP_RAIO_ALVO = 10; // distância (m) para grudar no encaixe do mapa
+    const SNAP_RAIO_ALVO = 10;
 
     const grupoBlocos = new THREE.Group();
     const grupoAlvos = new THREE.Group();
@@ -432,7 +485,6 @@ def gerar_html_cena_3d(
     const raycaster = new THREE.Raycaster();
     const mouse = new THREE.Vector2();
 
-    // Cria as marcas/encaixes no chão com base no mapa do IFCE
     const mapaAlvos = {{}};
     Object.entries(CATALOGO_BLOCOS).forEach(([chave, spec]) => {{
       if (spec.sx === null || spec.sz === null) return;
@@ -445,7 +497,7 @@ def gerar_html_cena_3d(
       }});
       const alvo = new THREE.Mesh(g, m);
       alvo.rotation.x = -Math.PI / 2;
-      alvo.position.set(center.x + spec.sx, 0.04, center.z + spec.sz);
+      alvo.position.set(center.x + spec.sx, 0.05, center.z + spec.sz);
 
       const borda = new THREE.LineSegments(
         new THREE.EdgesGeometry(new THREE.BoxGeometry(spec.w, 0.1, spec.d)),
@@ -468,7 +520,6 @@ def gerar_html_cena_3d(
       }});
     }}
 
-    // Constrói a geometria arquitetônica detalhada de cada setor com N pavimentos
     function criarGeometriaBloco(tipo, pavimentos) {{
       const spec = CATALOGO_BLOCOS[tipo];
       const grupo = new THREE.Group();
@@ -483,71 +534,46 @@ def gerar_html_cena_3d(
         grupo.add(mesh);
       }};
 
-      const addArco = (largura, comprimento, yBase, alturaArco = 4.2) => {{
-        const geom = new THREE.CylinderGeometry(
-          largura / 2, largura / 2, comprimento, 20, 1, false, 0, Math.PI
-        );
-        const mesh = new THREE.Mesh(geom, matArco);
-        mesh.rotation.z = Math.PI / 2;
-        mesh.rotation.y = Math.PI / 2;
-        mesh.scale.set(1, 1, alturaArco / (largura / 2));
-        mesh.position.set(0, yBase, 0);
-        grupo.add(mesh);
-      }};
-
       if (spec.forma === 'arvore') {{
         const tronco = new THREE.Mesh(
           new THREE.CylinderGeometry(0.35, 0.45, 2.2, 8),
           new THREE.MeshStandardMaterial({{ color: 0x6b4423, roughness: 0.9 }})
         );
         tronco.position.y = 1.1;
-        const copa = new THREE.Mesh(
-          new THREE.ConeGeometry(2.2, 3.8, 8),
-          mat
-        );
+        const copa = new THREE.Mesh(new THREE.ConeGeometry(2.2, 3.8, 8), mat);
         copa.position.y = 4.1;
         grupo.add(tronco, copa);
       }} else if (spec.forma === 'piscina') {{
         addBox(spec.w + 1.2, 0.3, spec.d + 1.2, 0, 0, 0, matConcreto);
         addBox(spec.w, 0.45, spec.d, 0, 0, 0, mat);
       }} else if (spec.forma === 'pilotis_torre') {{
-        // Bloco 2: Pilotis + caixa de escada + até 5 pavimentos
         for (const px of [-spec.w * 0.38, 0, spec.w * 0.38]) {{
           for (const pz of [-spec.d * 0.35, spec.d * 0.35]) {{
             addBox(0.9, P, 0.9, px, 0, pz, matConcreto);
           }}
         }}
-        addBox(3.5, P * pav, 4.0, -spec.w * 0.32, 0, spec.d * 0.2, matConcreto); // caixa de escada
-        if (pav > 1) {{
-          addBox(spec.w, P * (pav - 1), spec.d, 0, P, 0, mat);
-        }}
+        addBox(3.5, P * pav, 4.0, -spec.w * 0.32, 0, spec.d * 0.2, matConcreto);
+        if (pav > 1) addBox(spec.w, P * (pav - 1), spec.d, 0, P, 0, mat);
       }} else if (spec.forma === 'estac_h') {{
-        // Bloco 3: Térreo + 1º estacionamento, 2º ao 5º salas em H
         const pavEstac = Math.min(pav, 2);
         addBox(spec.w, P * pavEstac, spec.d, 0, 0, 0, matConcreto);
         if (pav > 2) {{
           const altSalas = P * (pav - 2);
           const yBase = P * 2;
-          addBox(6, altSalas, spec.d, -spec.w / 2 + 3, yBase, 0, mat); // asa esquerda
-          addBox(6, altSalas, spec.d,  spec.w / 2 - 3, yBase, 0, mat); // asa direita
-          addBox(spec.w - 12, altSalas, 5, 0, yBase, 0, mat);          // barra central do H
+          addBox(6, altSalas, spec.d, -spec.w / 2 + 3, yBase, 0, mat);
+          addBox(6, altSalas, spec.d,  spec.w / 2 - 3, yBase, 0, mat);
+          addBox(spec.w - 12, altSalas, 5, 0, yBase, 0, mat);
         }}
       }} else if (spec.forma === 'h_adm') {{
-        // Bloco 1: H deslocado com 2 pavimentos
         const h = P * pav;
-        addBox(spec.w, h, 8, 0, 0, 3, mat);          // barra horizontal principal
-        addBox(7, h, spec.d, -22, 0, -4, mat);       // perna esquerda
-        addBox(6, h, spec.d * 0.85, 6, 0, -5, mat);  // perna central deslocada
+        addBox(spec.w, h, 8, 0, 0, 3, mat);
+        addBox(7, h, spec.d, -22, 0, -4, mat);
+        addBox(6, h, spec.d * 0.85, 6, 0, -5, mat);
       }} else if (spec.forma === 'parcial_sup') {{
-        // Blocos 4 e 5: parte térreo e parte superior
         addBox(spec.w, P, spec.d, 0, 0, 0, mat);
-        if (pav >= 2) {{
-          addBox(spec.w * 0.62, P, spec.d * 0.62, -spec.w * 0.14, P, -spec.d * 0.12, mat);
-        }}
+        if (pav >= 2) addBox(spec.w * 0.62, P, spec.d * 0.62, -spec.w * 0.14, P, -spec.d * 0.12, mat);
       }} else if (spec.forma === 'ginasio_arco') {{
-        // Bloco 10: Ginásio pé-direito duplo + arco + bloco 2 andares ao fundo
         addBox(spec.w, P * 2.1, spec.d * 0.72, 0, 0, 3, mat);
-        const arcoG = new THREE.Group();
         addBox(spec.w, P * pav, spec.d * 0.28, 0, 0, -spec.d * 0.36, mat);
         const cyl = new THREE.Mesh(
           new THREE.CylinderGeometry(spec.w / 2, spec.w / 2, spec.d * 0.72, 18, 1, false, 0, Math.PI),
@@ -556,10 +582,8 @@ def gerar_html_cena_3d(
         cyl.rotation.x = Math.PI / 2;
         cyl.scale.set(1, 0.4, 1);
         cyl.position.set(0, P * 2.1, 3);
-        arcoG.add(cyl);
-        grupo.add(arcoG);
+        grupo.add(cyl);
       }} else if (spec.forma === 'poli_arco') {{
-        // Bloco 19: Quadra pé-direito duplo em arco + bloco 2 pavimentos
         addBox(spec.w * 0.65, P * 2.1, spec.d, -spec.w * 0.17, 0, 0, mat);
         const cyl = new THREE.Mesh(
           new THREE.CylinderGeometry(spec.w * 0.33, spec.w * 0.33, spec.d, 18, 1, false, 0, Math.PI),
@@ -571,7 +595,6 @@ def gerar_html_cena_3d(
         grupo.add(cyl);
         addBox(spec.w * 0.32, P * pav, spec.d * 0.85, spec.w * 0.33, 0, 0, mat);
       }} else if (spec.forma === 'arco_alto') {{
-        // Bloco 21 (Refeitório): térreo bem alto com cobertura em arco
         addBox(spec.w, P * 2.0, spec.d, 0, 0, 0, mat);
         const cyl = new THREE.Mesh(
           new THREE.CylinderGeometry(spec.w / 2, spec.w / 2, spec.d, 18, 1, false, 0, Math.PI),
@@ -582,27 +605,45 @@ def gerar_html_cena_3d(
         cyl.position.set(0, P * 2.0, 0);
         grupo.add(cyl);
       }} else if (spec.forma === 'mezanino') {{
-        // Bloco 14: maior parte térreo com mezanino
         addBox(spec.w, P, spec.d, 0, 0, 0, mat);
-        if (pav >= 2) {{
-          addBox(spec.w * 0.85, P * 0.75, spec.d * 0.35, 0, P, -spec.d * 0.25, mat);
-        }}
+        if (pav >= 2) addBox(spec.w * 0.85, P * 0.75, spec.d * 0.35, 0, P, -spec.d * 0.25, mat);
       }} else if (spec.forma === 'mecanica') {{
-        // Bloco 15: maior parte térreo, 2 trechos mezanino e 1 trecho central 4 andares
         addBox(spec.w, P, spec.d, 0, 0, 0, mat);
         if (pav >= 2) {{
           addBox(spec.w * 0.45, P * 0.75, 7, -spec.w * 0.22, P, -9, mat);
           addBox(spec.w * 0.45, P * 0.75, 7,  spec.w * 0.22, P,  9, mat);
         }}
-        if (pav >= 3) {{
-          addBox(spec.w * 0.55, P * (pav - 1), 8, 0, P, 0, mat);
-        }}
+        if (pav >= 3) addBox(spec.w * 0.55, P * (pav - 1), 8, 0, P, 0, mat);
       }} else {{
         addBox(spec.w, P * pav, spec.d, 0, 0, 0, mat);
       }}
 
+      // Frisos/lajes sutiles entre pavimentos para aspecto arquitetônico
+      for (let i = 1; i < pav; i++) {{
+        if (spec.forma === 'padrao' || spec.forma === 'h_adm' || spec.forma === 'pilotis_torre') {{
+          const borda = new THREE.LineSegments(
+            new THREE.EdgesGeometry(new THREE.BoxGeometry(spec.w + 0.08, 0.12, spec.d + 0.08)),
+            new THREE.LineBasicMaterial({{ color: 0xffffff, transparent: true, opacity: 0.22 }})
+          );
+          borda.position.set(0, i * P, 0);
+          grupo.add(borda);
+        }}
+      }}
+
       grupo.userData = {{ tipo, pavimentos: pav }};
       return grupo;
+    }}
+
+    // Auto-monta os 24 blocos logo na abertura para já exibir o campus completo
+    function montarCampusCompleto() {{
+      while (grupoBlocos.children.length > 0) grupoBlocos.remove(grupoBlocos.children[0]);
+      Object.entries(CATALOGO_BLOCOS).forEach(([chave, spec]) => {{
+        if (spec.sx === null || spec.sz === null) return;
+        const bloco = criarGeometriaBloco(chave, spec.maxPav);
+        bloco.position.set(center.x + spec.sx, 0, center.z + spec.sz);
+        grupoBlocos.add(bloco);
+      }});
+      atualizarContador();
     }}
 
     let fantasma = null;
@@ -644,7 +685,6 @@ def gerar_html_cena_3d(
         `${{colocados.size}}/24 setores`;
     }}
 
-    // Gera os 24 botões coloridos na barra inferior
     const containerBotoes = document.getElementById('lista-botoes-blocos');
     Object.entries(CATALOGO_BLOCOS).forEach(([chave, spec]) => {{
       const btn = document.createElement('button');
@@ -661,60 +701,234 @@ def gerar_html_cena_3d(
       containerBotoes.appendChild(btn);
     }});
 
+    montarCampusCompleto();
     criarFantasma();
 
+    // =====================================================
+    // REDE DE ROTAS CAMINHÁVEIS (DIJKSTRA) + CUTSCENE
+    // =====================================================
+    const NOS_ROTA = {{
+      entrada:   {{ nome: 'Entrada Principal',              x: 0,   z: 40 }},
+      patio_sul: {{ nome: 'Pátio Sul (ADM)',                x: 0,   z: 8 }},
+      eixo_o:    {{ nome: 'Corredor Oeste',                 x: -14, z: 8 }},
+      eixo_l:    {{ nome: 'Corredor Leste',                 x: 14,  z: 8 }},
+      eixo_n:    {{ nome: 'Corredor Norte',                 x: 0,   z: -16 }},
+      b1:        {{ nome: '1 · Auditórios / ADM',           x: 14,  z: 24 }},
+      b2:        {{ nome: '2 · Bloco da Pesquisa',          x: 22,  z: -26 }},
+      b3:        {{ nome: '3 · Salas e Estacionamento',     x: -2,  z: -22 }},
+      b6:        {{ nome: '6 · Central',                    x: 24,  z: 12 }},
+      b7:        {{ nome: '7 · Construção Civil',           x: 30,  z: -38 }},
+      b9:        {{ nome: '9 · Eletrotécnica',              x: 42,  z: -26 }},
+      b10:       {{ nome: '10 · Ginásio / DEMEL',           x: -24, z: 18 }},
+      b15:       {{ nome: '15 · Mecânica',                  x: 44,  z: -2 }},
+      b18:       {{ nome: '18 · Piscina',                   x: -2,  z: 12 }},
+      b19:       {{ nome: '19 · Poliesportivo',             x: -42, z: -22 }},
+      b20:       {{ nome: '20 · Química',                   x: -32, z: 0 }},
+      b21:       {{ nome: '21 · Refeitório',                x: -22, z: -22 }},
+      b23:       {{ nome: '23 · Telemática / Biblioteca',   x: -10, z: -6 }},
+    }};
+
+    const ARESTAS_ROTA = [
+      ['entrada', 'patio_sul'], ['entrada', 'b1'], ['patio_sul', 'b1'],
+      ['patio_sul', 'eixo_o'], ['patio_sul', 'eixo_l'], ['patio_sul', 'b18'],
+      ['eixo_o', 'b10'], ['eixo_o', 'b20'], ['eixo_o', 'b23'], ['eixo_o', 'b21'],
+      ['b21', 'b19'], ['b21', 'eixo_n'],
+      ['eixo_l', 'b6'], ['eixo_l', 'b15'], ['eixo_l', 'b23'], ['eixo_l', 'eixo_n'],
+      ['eixo_n', 'b3'], ['eixo_n', 'b2'], ['b2', 'b7'], ['b2', 'b9'], ['b9', 'b15'],
+      ['b3', 'b23'],
+    ];
+
+    const grafo = {{}};
+    Object.keys(NOS_ROTA).forEach(k => grafo[k] = []);
+    ARESTAS_ROTA.forEach(([a, b]) => {{
+      const d = Math.hypot(NOS_ROTA[a].x - NOS_ROTA[b].x, NOS_ROTA[a].z - NOS_ROTA[b].z);
+      grafo[a].push({{ no: b, peso: d }});
+      grafo[b].push({{ no: a, peso: d }});
+    }});
+
+    function calcularMenorCaminho(origem, destino) {{
+      const dist = {{}}, ant = {{}}, visitados = new Set();
+      Object.keys(NOS_ROTA).forEach(k => dist[k] = Infinity);
+      dist[origem] = 0;
+
+      while (visitados.size < Object.keys(NOS_ROTA).length) {{
+        let u = null, menor = Infinity;
+        for (const k of Object.keys(NOS_ROTA)) {{
+          if (!visitados.has(k) && dist[k] < menor) {{ menor = dist[k]; u = k; }}
+        }}
+        if (!u || u === destino) break;
+        visitados.add(u);
+        for (const viz of grafo[u]) {{
+          const alt = dist[u] + viz.peso;
+          if (alt < dist[viz.no]) {{ dist[viz.no] = alt; ant[viz.no] = u; }}
+        }}
+      }}
+      const caminho = [];
+      let cur = destino;
+      while (cur) {{ caminho.unshift(cur); cur = ant[cur]; }}
+      return {{ caminho, distancia: dist[destino] }};
+    }}
+
+    const selOrigem = document.getElementById('sel-origem');
+    const selDestino = document.getElementById('sel-destino');
+    Object.entries(NOS_ROTA).forEach(([id, info]) => {{
+      const o1 = new Option(info.nome, id);
+      const o2 = new Option(info.nome, id);
+      selOrigem.add(o1);
+      selDestino.add(o2);
+    }});
+    selOrigem.value = 'entrada';
+    selDestino.value = 'b15';
+
+    const grupoRota = new THREE.Group();
+    scene.add(grupoRota);
+    let curvaWalk = null;
+    let emWalkthrough = false;
+    let progressoWalk = 0;
+
+    function tracarRotaAtual() {{
+      while (grupoRota.children.length > 0) grupoRota.remove(grupoRota.children[0]);
+      const origem = selOrigem.value;
+      const destino = selDestino.value;
+      const andar = parseInt(document.getElementById('sel-andar').value || '0', 10);
+
+      const {{ caminho, distancia }} = calcularMenorCaminho(origem, destino);
+      if (caminho.length < 2) return;
+
+      const pts = caminho.map(id => new THREE.Vector3(
+        center.x + NOS_ROTA[id].x,
+        1.1,
+        center.z + NOS_ROTA[id].z
+      ));
+
+      // Se destino tiver andar > 0, adiciona trecho vertical simulando escada/elevador
+      if (andar > 0) {{
+        const ultimo = pts[pts.length - 1];
+        pts.push(new THREE.Vector3(ultimo.x, 1.1 + andar * P, ultimo.z));
+        const pilar = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.65, 0.65, andar * P, 12),
+          new THREE.MeshStandardMaterial({{ color: 0xf0b429, emissive: 0x6b4e00 }})
+        );
+        pilar.position.set(ultimo.x, (andar * P) / 2, ultimo.z);
+        grupoRota.add(pilar);
+      }}
+
+      curvaWalk = new THREE.CatmullRomCurve3(pts);
+      const tuboGeom = new THREE.TubeGeometry(curvaWalk, 90, 0.48, 8, false);
+      const tubo = new THREE.Mesh(
+        tuboGeom,
+        new THREE.MeshStandardMaterial({{ color: 0x2f81f7, emissive: 0x103875 }})
+      );
+      grupoRota.add(tubo);
+
+      // Marcadores de início e fim
+      const mIni = new THREE.Mesh(
+        new THREE.SphereGeometry(1.1, 14, 14),
+        new THREE.MeshStandardMaterial({{ color: 0x3fb950 }})
+      );
+      mIni.position.copy(pts[0]);
+      const mFim = new THREE.Mesh(
+        new THREE.SphereGeometry(1.3, 14, 14),
+        new THREE.MeshStandardMaterial({{ color: 0xf85149 }})
+      );
+      mFim.position.copy(pts[pts.length - 1]);
+      grupoRota.add(mIni, mFim);
+
+      const distTotal = Math.round(distancia + andar * 6);
+      const min = Math.max(1, Math.round(distTotal / 70));
+      const resumo = document.getElementById('resumo-rota');
+      resumo.style.display = 'block';
+      resumo.innerHTML =
+        `<strong>Rota traçada!</strong><br />` +
+        `Distância: <strong>${{distTotal}} m</strong> · ~${{min}} min a pé<br />` +
+        (andar > 0 ? `🛗 Inclui subida até o <strong>${{andar}}º andar</strong>` : 'Percurso no térreo');
+    }}
+
+    document.getElementById('btn-tracar-rota').addEventListener('click', tracarRotaAtual);
+
+    document.getElementById('btn-walkthrough').addEventListener('click', () => {{
+      if (!curvaWalk) tracarRotaAtual();
+      if (!curvaWalk) return;
+      emWalkthrough = true;
+      progressoWalk = 0;
+      controls.enabled = false;
+      document.getElementById('btn-parar-walk').style.display = 'block';
+    }});
+
+    document.getElementById('btn-parar-walk').addEventListener('click', () => {{
+      emWalkthrough = false;
+      controls.enabled = true;
+      document.getElementById('btn-parar-walk').style.display = 'none';
+    }});
+
+    // =====================================================
+    // CONTROLE DOS MODOS
+    // =====================================================
     const btnMontar = document.getElementById('btn-montar');
+    const btnRotas = document.getElementById('btn-rotas');
+    const painelRotas = document.getElementById('painel-rotas');
     const paletaBlocos = document.getElementById('paleta-blocos');
     const _infoEl = document.getElementById('info');
     const _btnOrbita = document.getElementById('btn-orbita');
     const _btnCriativo = document.getElementById('btn-criativo');
 
+    function desativarPaineis() {{
+      paletaBlocos.classList.remove('visivel');
+      painelRotas.classList.remove('visivel');
+      fichaEl.style.display = 'none';
+      grupoAlvos.visible = false;
+      if (fantasma) fantasma.visible = false;
+      emWalkthrough = false;
+      document.getElementById('btn-parar-walk').style.display = 'none';
+    }}
+
     btnMontar.addEventListener('click', () => {{
       modoAtivo = 'montar';
+      desativarPaineis();
+      [btnMontar, _btnOrbita, _btnCriativo, btnRotas].forEach(b => b.classList.remove('ativo'));
       btnMontar.classList.add('ativo');
-      _btnOrbita.classList.remove('ativo');
-      _btnCriativo.classList.remove('ativo');
       paletaBlocos.classList.add('visivel');
       document.getElementById('mira').style.display = 'none';
       controls.enabled = true;
       grupoAlvos.visible = true;
       if (fantasma) fantasma.visible = true;
       destacarAlvoSelecionado();
-      _infoEl.innerHTML = '<strong>Modo Montagem</strong><br />Clique p/ encaixar ou evoluir andar · R gira · Shift+Clique apaga';
+      _infoEl.innerHTML = '<strong>Modo Montagem</strong><br />Clique p/ encaixar · <strong>Espaço ou R</strong> gira · Shift+Clique apaga';
+    }});
+
+    btnRotas.addEventListener('click', () => {{
+      modoAtivo = 'orbita';
+      desativarPaineis();
+      [btnMontar, _btnOrbita, _btnCriativo, btnRotas].forEach(b => b.classList.remove('ativo'));
+      btnRotas.classList.add('ativo');
+      painelRotas.classList.add('visivel');
+      controls.enabled = true;
+      tracarRotaAtual();
+      _infoEl.innerHTML = '<strong>Modo Rotas &amp; Cutscene</strong><br />Escolha origem/destino e reproduza o Walkthrough';
     }});
 
     _btnOrbita.addEventListener('click', () => {{
-      paletaBlocos.classList.remove('visivel');
-      fichaEl.style.display = 'none';
-      grupoAlvos.visible = false;
-      if (fantasma) fantasma.visible = false;
+      desativarPaineis();
+      btnRotas.classList.remove('ativo');
+      btnMontar.classList.remove('ativo');
     }});
     _btnCriativo.addEventListener('click', () => {{
-      paletaBlocos.classList.remove('visivel');
-      fichaEl.style.display = 'none';
-      grupoAlvos.visible = false;
-      if (fantasma) fantasma.visible = false;
+      desativarPaineis();
+      btnRotas.classList.remove('ativo');
+      btnMontar.classList.remove('ativo');
     }});
 
-    // Botão Auto-Montar Campus (carrega todos os 24 setores em sua posição e altura final)
-    document.getElementById('btn-auto-montar').addEventListener('click', () => {{
-      while (grupoBlocos.children.length > 0) grupoBlocos.remove(grupoBlocos.children[0]);
-      Object.entries(CATALOGO_BLOCOS).forEach(([chave, spec]) => {{
-        if (spec.sx === null || spec.sz === null) return;
-        const bloco = criarGeometriaBloco(chave, spec.maxPav);
-        bloco.position.set(center.x + spec.sx, 0, center.z + spec.sz);
-        grupoBlocos.add(bloco);
-      }});
-      atualizarContador();
-    }});
+    document.getElementById('btn-auto-montar').addEventListener('click', montarCampusCompleto);
 
     document.getElementById('btn-limpar-blocos').addEventListener('click', () => {{
       while (grupoBlocos.children.length > 0) grupoBlocos.remove(grupoBlocos.children[0]);
       atualizarContador();
     }});
 
+    // Tecla ESPAÇO ou R gira o bloco em 90° no modo Montagem
     window.addEventListener('keydown', (e) => {{
-      if (modoAtivo === 'montar' && (e.key === 'r' || e.key === 'R')) {{
+      if (modoAtivo === 'montar' && (e.key === 'r' || e.key === 'R' || e.code === 'Space')) {{
+        e.preventDefault();
         rotacaoAtual = (rotacaoAtual + Math.PI / 2) % (Math.PI * 2);
         if (fantasma) fantasma.rotation.y = rotacaoAtual;
       }}
@@ -760,7 +974,6 @@ def gerar_html_cena_3d(
 
       const hitsBlocos = raycaster.intersectObjects(grupoBlocos.children, true);
 
-      // Shift + Clique remove o bloco
       if (e.shiftKey && hitsBlocos.length > 0) {{
         let obj = hitsBlocos[0].object;
         while (obj.parent && obj.parent !== grupoBlocos) obj = obj.parent;
@@ -769,7 +982,6 @@ def gerar_html_cena_3d(
         return;
       }}
 
-      // Clique em bloco já existente: evolui pavimentos (até maxPav, depois volta p/ 1)
       if (hitsBlocos.length > 0) {{
         let obj = hitsBlocos[0].object;
         while (obj.parent && obj.parent !== grupoBlocos) obj = obj.parent;
@@ -791,7 +1003,6 @@ def gerar_html_cena_3d(
         return;
       }}
 
-      // Clique no chão: coloca o bloco (começa no 1º pavimento para evoluir clicando!)
       const hits = raycaster.intersectObject(planoChao);
       if (hits.length > 0) {{
         const enc = obterPosicaoEncaixe(hits[0].point);
@@ -812,11 +1023,25 @@ def gerar_html_cena_3d(
 
     function animate() {{
       requestAnimationFrame(animate);
-      if (modoAtivo === 'orbita' || modoAtivo === 'montar') {{
+
+      if (emWalkthrough && curvaWalk) {{
+        progressoWalk += 0.0022;
+        if (progressoWalk >= 1) {{
+          progressoWalk = 1;
+          emWalkthrough = false;
+          controls.enabled = true;
+          document.getElementById('btn-parar-walk').style.display = 'none';
+        }}
+        const pos = curvaWalk.getPointAt(progressoWalk);
+        const look = curvaWalk.getPointAt(Math.min(1, progressoWalk + 0.04));
+        camera.position.set(pos.x, pos.y + 3.2, pos.z);
+        camera.lookAt(look.x, look.y + 1.8, look.z);
+      }} else if (modoAtivo === 'orbita' || modoAtivo === 'montar') {{
         controls.update();
       }} else {{
         atualizarModoCriativo();
       }}
+
       renderer.render(scene, camera);
     }}
     animate();
