@@ -1,3 +1,4 @@
+import base64
 import json
 from pathlib import Path
 import streamlit as st
@@ -10,23 +11,24 @@ from mod_visualizador_3d import gerar_html_cena_3d
 st.set_page_config(page_title="Campus IFCE 3D", layout="wide")
 st.title("Campus IFCE 3D")
 
-# Carrega a cena base apenas para o motor manter a referência de coordenadas
 motor = MotorCampus("planta_campus_leve.json")
 motor.carregar()
 motor.registrar_modulo(ModuloCenaBase(altura_parede_padrao=3.0))
 cena = motor.construir_cena()
 
-# Carrega a base vetorizada do Google Maps
-base_mapa = None
-caminho_mapa = Path("base_mapa_google.json")
-if caminho_mapa.exists():
-    with open(caminho_mapa, "r", encoding="utf-8") as f:
-        base_mapa = json.load(f)
+# Carrega automaticamente qualquer bloco real exportado do Revit (ex.: b1.glb, b15.glb)
+modelos_glb = {}
+pasta_glb = Path("modelos_glb")
+if pasta_glb.exists():
+    for arq in pasta_glb.glob("*.glb"):
+        chave = arq.stem.lower()  # ex.: "b1", "b15"
+        dados_b64 = base64.b64encode(arq.read_bytes()).decode("ascii")
+        modelos_glb[chave] = f"data:model/gltf-binary;base64,{dados_b64}"
 
 html_3d = gerar_html_cena_3d(
     cena,
     altura_px=720,
     mostrar_paredes_base=False,
-    base_mapa=base_mapa,
+    modelos_glb=modelos_glb,
 )
 components.html(html_3d, height=725, scrolling=False)
