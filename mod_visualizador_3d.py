@@ -413,7 +413,6 @@ def gerar_html_cena_3d(
     controls.update();
 
     {js_criativo}
-    {js_atmosfera}
 
     // =====================================================
     // BASE LIMPA DO CAMPUS (Ruas, Calçadas e Pátio Central)
@@ -723,6 +722,7 @@ def gerar_html_cena_3d(
 
     montarCampusCompleto();
     criarFantasma();
+    {js_atmosfera}
 
     // =====================================================
     // REDE DE ROTAS CAMINHÁVEIS (DIJKSTRA) + CUTSCENE
