@@ -2,6 +2,8 @@ import json
 from typing import Dict, List, Any
 from mod_modo_criativo import gerar_js_modo_criativo
 from mod_atmosfera import gerar_js_atmosfera
+from mod_camera_mobile import get_js_camera_mobile
+
 
 
 def gerar_html_cena_3d(
@@ -16,6 +18,7 @@ def gerar_html_cena_3d(
     cena_json = json.dumps(cena, ensure_ascii=False)
     modelos_glb_json = json.dumps(modelos_glb or {}, ensure_ascii=False)
     js_atmosfera = gerar_js_atmosfera()
+    js_mobile = get_js_camera_mobile()
     js_criativo = gerar_js_modo_criativo(
         velocidade_base=velocidade_base,
         velocidade_corrida=velocidade_corrida,
@@ -723,6 +726,7 @@ def gerar_html_cena_3d(
     montarCampusCompleto();
     criarFantasma();
     {js_atmosfera}
+    {js_mobile}
 
     // =====================================================
     // REDE DE ROTAS CAMINHÁVEIS (DIJKSTRA) + CUTSCENE
@@ -1051,7 +1055,7 @@ def gerar_html_cena_3d(
     function animate() {{
      requestAnimationFrame(animate);
      atualizarAtmosfera();
-
+      if (window.atualizarCameraMobile) window.atualizarCameraMobile(0.016);
       if (emWalkthrough && curvaWalk) {{
         progressoWalk += 0.0022;
         if (progressoWalk >= 1) {{
