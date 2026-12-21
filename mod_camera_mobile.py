@@ -168,6 +168,38 @@ def get_js_camera_mobile() -> str:
         camera.position.addScaledVector(_right, walkJoy.dx * vel);
       };
 
+      // mover o estudante
+      window.atualizarCameraMobile = function(dt = 0.016) {
+        if (!isModoAndarAtivo()) return;
+        if (Math.abs(walkJoy.dx) < 0.05 && Math.abs(walkJoy.dy) < 0.05) return;
+
+        const vel = 12.0 * dt;
+        
+        // Direção baseada na câmera
+        const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+        forward.y = 0;
+        forward.normalize();
+        const right = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
+        right.y = 0;
+        right.normalize();
+
+        const moveDir = new THREE.Vector3()
+          .addScaledVector(forward, -walkJoy.dy)
+          .addScaledVector(right, walkJoy.dx)
+          .normalize();
+
+        grupoEstudante.position.addScaledVector(moveDir, vel);
+        
+        // Rotaciona o estudante na direção que ele está andando
+        const angulo = Math.atan2(moveDir.x, moveDir.z);
+        grupoEstudante.rotation.y = angulo;
+
+        // Animação simples de passos (balanço das pernas)
+        const tempo = Date.now() * 0.012;
+        pernaE.rotation.x = Math.sin(tempo) * 0.5;
+        pernaD.rotation.x = -Math.sin(tempo) * 0.5;
+      };
+
       // Exibe ou oculta o analógico conforme o botão ativo
       window.definirModoMobileAndar = function(ativo) {
         padContainer.style.display = ativo ? 'flex' : 'none';
