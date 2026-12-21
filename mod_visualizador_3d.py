@@ -44,7 +44,7 @@ def gerar_html_cena_3d(
     }}
     #info {{
       position: absolute;
-      top: 12px;
+      top: 56px;
       left: 12px;
       max-width: 330px;
       background: rgba(17, 22, 29, 0.90);
@@ -60,7 +60,7 @@ def gerar_html_cena_3d(
     #ficha-bloco {{
       display: none;
       position: absolute;
-      top: 78px;
+      top: 122px;
       left: 12px;
       max-width: 290px;
       background: rgba(17, 22, 29, 0.92);
@@ -939,34 +939,78 @@ def gerar_html_cena_3d(
     // REDE DE ROTAS CAMINHÁVEIS (DIJKSTRA) + CUTSCENE
     // =====================================================
     const NOS_ROTA = {{
-      entrada:   {{ nome: 'Entrada Principal',              x: 0,   z: 40 }},
-      patio_sul: {{ nome: 'Pátio Sul (ADM)',                x: 0,   z: 8 }},
-      eixo_o:    {{ nome: 'Corredor Oeste',                 x: -14, z: 8 }},
-      eixo_l:    {{ nome: 'Corredor Leste',                 x: 14,  z: 8 }},
-      eixo_n:    {{ nome: 'Corredor Norte',                 x: 0,   z: -16 }},
-      b1:        {{ nome: '1 · Auditórios / ADM',           x: 14,  z: 24 }},
-      b2:        {{ nome: '2 · Bloco da Pesquisa',          x: 22,  z: -26 }},
-      b3:        {{ nome: '3 · Salas e Estacionamento',     x: -2,  z: -22 }},
-      b6:        {{ nome: '6 · Central',                    x: 24,  z: 12 }},
-      b7:        {{ nome: '7 · Construção Civil',           x: 30,  z: -38 }},
-      b9:        {{ nome: '9 · Eletrotécnica',              x: 42,  z: -26 }},
-      b10:       {{ nome: '10 · Ginásio / DEMEL',           x: -24, z: 18 }},
-      b15:       {{ nome: '15 · Mecânica',                  x: 44,  z: -2 }},
-      b18:       {{ nome: '18 · Piscina',                   x: -2,  z: 12 }},
-      b19:       {{ nome: '19 · Poliesportivo',             x: -42, z: -22 }},
-      b20:       {{ nome: '20 · Química',                   x: -32, z: 0 }},
-      b21:       {{ nome: '21 · Refeitório',                x: -22, z: -22 }},
-      b23:       {{ nome: '23 · Telemática / Biblioteca',   x: -10, z: -6 }},
+      // Acessos e pontos-chave
+      entrada:   {{ nome: 'Entrada Principal',            x: -12, z: 36 }},
+      c_sul_o:   {{ nome: 'Sul · Eixo Oeste',             x: -12, z: 34 }},
+      c_sul_l:   {{ nome: 'Sul · Eixo Leste',             x: 12,  z: 34 }},
+      c_adm_o:   {{ nome: 'ADM · Cruzamento Oeste',       x: -12, z: 16 }},
+      c_adm_l:   {{ nome: 'ADM · Cruzamento Leste',       x: 12,  z: 16 }},
+      c_adm_e:   {{ nome: 'ADM · Cruzamento Mecânica',    x: 34,  z: 16 }},
+      c_tel_o:   {{ nome: 'Telemática · Eixo Oeste',      x: -12, z: -11 }},
+      c_tel_l:   {{ nome: 'Telemática · Eixo Leste',      x: 12,  z: -11 }},
+      c_tel_e:   {{ nome: 'Telemática · Eixo Mecânica',   x: 34,  z: -11 }},
+      c_nor_l:   {{ nome: 'Norte · Pesquisa',             x: 12,  z: -32 }},
+      c_nor_e:   {{ nome: 'Norte · Eletrotécnica',        x: 34,  z: -32 }},
+
+      // Destinos (ligados às vias e escadas/elevadores azuis)
+      b1:        {{ nome: '1 · Auditórios / ADM',         x: 0,   z: 26 }},
+      b2:        {{ nome: '2 · Bloco da Pesquisa',        x: 22,  z: -26 }},
+      b3:        {{ nome: '3 · Salas e Estacionamento',   x: -2,  z: -22 }},
+      b6:        {{ nome: '6 · Central',                  x: 24,  z: 16 }},
+      b7:        {{ nome: '7 · Construção Civil',         x: 30,  z: -32 }},
+      b9:        {{ nome: '9 · Eletrotécnica',            x: 34,  z: -24 }},
+      b10:       {{ nome: '10 · Ginásio / DEMEL',         x: -18, z: 16 }},
+      b15:       {{ nome: '15 · Mecânica',                x: 36,  z: -6 }},
+      b18:       {{ nome: '18 · Piscina',                 x: -2,  z: 16 }},
+      b19:       {{ nome: '19 · Poliesportivo',           x: -48, z: -11 }},
+      b20:       {{ nome: '20 · Química',                 x: -29, z: -1 }},
+      b21:       {{ nome: '21 · Refeitório',              x: -14, z: -11 }},
+      b23:       {{ nome: '23 · Telemática / Biblioteca', x: -2,  z: -6 }},
     }};
 
     const ARESTAS_ROTA = [
-      ['entrada', 'patio_sul'], ['entrada', 'b1'], ['patio_sul', 'b1'],
-      ['patio_sul', 'eixo_o'], ['patio_sul', 'eixo_l'], ['patio_sul', 'b18'],
-      ['eixo_o', 'b10'], ['eixo_o', 'b20'], ['eixo_o', 'b23'], ['eixo_o', 'b21'],
-      ['b21', 'b19'], ['b21', 'eixo_n'],
-      ['eixo_l', 'b6'], ['eixo_l', 'b15'], ['eixo_l', 'b23'], ['eixo_l', 'eixo_n'],
-      ['eixo_n', 'b3'], ['eixo_n', 'b2'], ['b2', 'b7'], ['b2', 'b9'], ['b9', 'b15'],
-      ['b3', 'b23'],
+      // Eixo Vertical Principal (x = -12)
+      ['entrada', 'c_sul_o'],
+      ['c_sul_o', 'c_adm_o'],
+      ['c_adm_o', 'c_tel_o'],
+
+      // Eixo Vertical Leste (x = 12)
+      ['c_sul_l', 'c_adm_l'],
+      ['c_adm_l', 'c_tel_l'],
+      ['c_tel_l', 'c_nor_l'],
+
+      // Eixo Vertical Mecânica (x = 34)
+      ['c_adm_e', 'c_tel_e'],
+      ['c_tel_e', 'b9'],
+      ['b9', 'c_nor_e'],
+
+      // Eixo Horizontal Sul (z = 34)
+      ['c_sul_o', 'c_sul_l'],
+      ['c_sul_o', 'b1'], ['b1', 'c_sul_l'],
+
+      // Eixo Horizontal ADM (z = 16)
+      ['b10', 'c_adm_o'],
+      ['c_adm_o', 'b18'],
+      ['b18', 'c_adm_l'],
+      ['c_adm_l', 'b6'],
+      ['b6', 'c_adm_e'],
+
+      // Eixo Horizontal Telemática (z = -11)
+      ['b19', 'b21'],
+      ['b21', 'c_tel_o'],
+      ['c_tel_o', 'c_tel_l'],
+      ['c_tel_l', 'c_tel_e'],
+      ['c_tel_e', 'b15'],
+
+      // Eixo Horizontal Norte (z = -32)
+      ['c_nor_l', 'b7'],
+      ['b7', 'c_nor_e'],
+
+      // Ligações curtas aos blocos
+      ['c_tel_o', 'b23'], ['b23', 'c_tel_l'],
+      ['c_tel_o', 'b20'],
+      ['c_tel_o', 'b3'], ['b3', 'c_tel_l'],
+      ['c_nor_l', 'b2'], ['b2', 'c_tel_e'],
     ];
 
     const grafo = {{}};
@@ -1044,7 +1088,11 @@ def gerar_html_cena_3d(
         grupoRota.add(pilar);
       }}
 
-      curvaWalk = new THREE.CatmullRomCurve3(pts);
+      const caminhoLinear = new THREE.CurvePath();
+      for (let i = 0; i < pts.length - 1; i++) {{
+        caminhoLinear.add(new THREE.LineCurve3(pts[i], pts[i + 1]));
+      }}
+      curvaWalk = caminhoLinear;
       const tuboGeom = new THREE.TubeGeometry(curvaWalk, 90, 0.48, 8, false);
       const tubo = new THREE.Mesh(
          tuboGeom,
