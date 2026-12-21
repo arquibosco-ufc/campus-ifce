@@ -1053,9 +1053,14 @@ def gerar_html_cena_3d(
     }});
 
     function animate() {{
-     requestAnimationFrame(animate);
-     atualizarAtmosfera();
+      requestAnimationFrame(animate);
+      atualizarAtmosfera();
       if (window.atualizarCameraMobile) window.atualizarCameraMobile(0.016);
+      if (window.definirModoMobileAndar) {{
+        window.definirModoMobileAndar(
+          !emWalkthrough && modoAtivo !== 'orbita' && modoAtivo !== 'montar' && modoAtivo !== 'rotas'
+        );
+      }}
       if (emWalkthrough && curvaWalk) {{
         progressoWalk += 0.0022;
         if (progressoWalk >= 1) {{
