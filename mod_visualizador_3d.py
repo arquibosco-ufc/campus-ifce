@@ -406,6 +406,9 @@ def gerar_html_cena_3d(
     controls.enableDamping = true;
     controls.dampingFactor = 0.08;
     controls.maxPolarAngle = Math.PI / 2 - 0.02;
+    renderer.localClippingEnabled = true;
+    // Plano apontando para baixo (mantém tudo ABAIXO de y = 3.2m quando ativo)
+    const planoCorte = new THREE.Plane(new THREE.Vector3(0, -1, 0), 3.2);
 
     const hemiLight = new THREE.HemisphereLight(0xffffff, 0x3b4856, 1.25);
     hemiLight.position.set(0, 140, 0);
@@ -632,6 +635,16 @@ def gerar_html_cena_3d(
         obj.alvo.material.color.setHex(ativo ? 0x3fb950 : CATALOGO_BLOCOS[chave].cor);
         obj.borda.material.opacity = ativo ? 1.0 : 0.45;
         obj.borda.material.color.setHex(ativo ? 0x3fb950 : CATALOGO_BLOCOS[chave].cor);
+      }});
+    }}
+
+    function aplicarCortePredios(ativo, alturaY = 3.2) {{
+      planoCorte.constant = alturaY;
+      grupoCampus.traverse((obj) => {{
+        if (obj.isMesh && obj.material) {{
+          obj.material.clippingPlanes = ativo ? [planoCorte] : [];
+          obj.material.needsUpdate = true;
+        }}
       }});
     }}
 
@@ -891,6 +904,29 @@ def gerar_html_cena_3d(
     window.addEventListener('keyup', (e) => {{
       const k = e.key.toLowerCase();
       if (k in teclasEstudante) teclasEstudante[k] = false;
+    }});
+
+    let yawCamera = 0;        // Rotação horizontal da câmera em Perspectiva
+    let pitchCamera = 0.45;   // Inclinação vertical
+    let arrastandoLook = false;
+    let ultimoMouseX = 0, ultimoMouseY = 0;
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {{
+      if (modoAtivo === 'criativo' && !visaoIsometrica && e.button === 0) {{
+        arrastandoLook = true;
+        ultimoMouseX = e.clientX;
+        ultimoMouseY = e.clientY;
+      }}
+    }});
+    window.addEventListener('pointerup', () => {{ arrastandoLook = false; }});
+    window.addEventListener('pointermove', (e) => {{
+      if (!arrastandoLook || visaoIsometrica) return;
+      const dx = e.clientX - ultimoMouseX;
+      const dy = e.clientY - ultimoMouseY;
+      ultimoMouseX = e.clientX;
+      ultimoMouseY = e.clientY;
+      yawCamera -= dx * 0.006;
+      pitchCamera = Math.max(0.15, Math.min(1.2, pitchCamera + dy * 0.005));
     }});
 
     // Garante que o boneco comece visível na Entrada Principal do térreo
@@ -1321,8 +1357,7 @@ def gerar_html_cena_3d(
       camera.updateProjectionMatrix();
       renderer.setSize(container.clientWidth, container.clientHeight);
     }});
-
-    function animate() {{
+function animate() {{
       requestAnimationFrame(animate);
       atualizarAtmosfera();
       if (window.atualizarCameraMobile) window.atualizarCameraMobile(0.016);
@@ -1331,39 +1366,67 @@ def gerar_html_cena_3d(
           !emWalkthrough && modoAtivo !== 'orbita' && modoAtivo !== 'montar' && modoAtivo !== 'rotas'
         );
       }}
+      if (walkAtivo && curvaWalk) {{
+        const pos = curvaWalk.getPointAt(tWalkthrough);
+        const prox = curvaWalk.getPointAt(Math.min(1, tWalkthrough + 0.01));
+        grupoEstudante.visible = true;
+        grupoEstudante.position.set(pos.x, pos.y, pos.z);
+        grupoEstudante.rotation.y = Math.atan2(prox.x - pos.x, prox.z - pos.z);
+        // Usa a mesma animação de pernas/braços aqui!
+      }}
+
       if (modoAtivo === 'criativo') {{
-        // 1. Garante que o OrbitControls NAO brigue com a câmera
         controls.enabled = false;
         grupoEstudante.visible = true;
 
-        // 2. Soma teclado (PC) + analógico (Celular, se existir)
         let dx = 0;
         let dz = 0;
-
         if (teclasEstudante.w) dz -= 1;
         if (teclasEstudante.s) dz += 1;
         if (teclasEstudante.a) dx -= 1;
         if (teclasEstudante.d) dx += 1;
 
-        // Se o seu mod_camera_mobile expõe moveX / moveZ, soma aqui também
         if (typeof joyMoveX !== 'undefined') dx += joyMoveX;
         if (typeof joyMoveZ !== 'undefined') dz += joyMoveZ;
 
-        // 3. Move o boneco e gira na direção da caminhada
-        const vel = 0.4;
-        if (Math.abs(dx) > 0.05 || Math.abs(dz) > 0.05) {{
+        const andando = Math.abs(dx) > 0.05 || Math.abs(dz) > 0.05;
+        const vel = 0.35;
+
+        if (andando) {{
           const len = Math.hypot(dx, dz);
           dx /= len;
           dz /= len;
 
+          // Em Perspectiva, anda em relação à direção que a câmera está olhando
+          if (!visaoIsometrica) {{
+            const sinY = Math.sin(yawCamera);
+            const cosY = Math.cos(yawCamera);
+            const rdx = dx * cosY + dz * sinY;
+            const rdz = -dx * sinY + dz * cosY;
+            dx = rdx;
+            dz = rdz;
+          }}
+
           grupoEstudante.position.x += dx * vel;
           grupoEstudante.position.z += dz * vel;
           grupoEstudante.rotation.y = Math.atan2(dx, dz);
+
+          // ANIMAÇÃO DE ANDAR (pernas e braços balançando no PC e no celular)
+          const tWalk = performance.now() * 0.012;
+          const swing = Math.sin(tWalk) * 0.65;
+          if (grupoEstudante.userData.pernaEsq) grupoEstudante.userData.pernaEsq.rotation.x = swing;
+          if (grupoEstudante.userData.pernaDir) grupoEstudante.userData.pernaDir.rotation.x = -swing;
+          if (grupoEstudante.userData.bracoEsq) grupoEstudante.userData.bracoEsq.rotation.x = -swing * 0.8;
+          if (grupoEstudante.userData.bracoDir) grupoEstudante.userData.bracoDir.rotation.x = swing * 0.8;
+        }} else {{
+          // Volta suave para a postura parada
+          ['pernaEsq', 'pernaDir', 'bracoEsq', 'bracoDir'].forEach((p) => {{
+            if (grupoEstudante.userData[p]) grupoEstudante.userData[p].rotation.x *= 0.8;
+          }});
         }}
 
-        // 4. Posiciona a câmera SEMPRE seguindo o boneco (zero briga!)
+        // CÂMERA
         if (visaoIsometrica) {{
-          // Câmera Isométrica acompanhando o boneco
           camera.position.set(
             grupoEstudante.position.x + 22,
             24,
@@ -1371,23 +1434,18 @@ def gerar_html_cena_3d(
           );
           camera.lookAt(grupoEstudante.position);
         }} else {{
-          // Câmera Perspectiva 3ª pessoa acompanhando o boneco
-          camera.position.set(
-            grupoEstudante.position.x,
-            8,
-            grupoEstudante.position.z + 14
-          );
-          camera.lookAt(
-            grupoEstudante.position.x,
-            1.5,
-            grupoEstudante.position.z
-          );
+          const dist = 12;
+          const camX = grupoEstudante.position.x + Math.sin(yawCamera) * Math.cos(pitchCamera) * dist;
+          const camY = grupoEstudante.position.y + 2 + Math.sin(pitchCamera) * dist;
+          const camZ = grupoEstudante.position.z + Math.cos(yawCamera) * Math.cos(pitchCamera) * dist;
+          camera.position.set(camX, camY, camZ);
+          camera.lookAt(grupoEstudante.position.x, grupoEstudante.position.y + 1.5, grupoEstudante.position.z);
         }}
       }} else {{
-        // Fora do modo Andar, devolve o controle para o OrbitControls
-        controls.enabled = true;
+        // Fora do modo Andar: devolve o controle para o OrbitControls (exceto durante cutscene)
         grupoEstudante.visible = visaoIsometrica;
-        if (modoAtivo === 'orbita' || modoAtivo === 'montar') {{
+        if (!emWalkthrough) {{
+          controls.enabled = true;
           controls.update();
         }}
       }}
