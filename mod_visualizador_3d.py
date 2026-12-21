@@ -29,6 +29,7 @@ def gerar_html_cena_3d(
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <style>
     * {{ box-sizing: border-box; margin: 0; padding: 0; }}
     body {{
@@ -263,6 +264,23 @@ def gerar_html_cena_3d(
       border-radius: 2px;
       margin-right: 4px;
       vertical-align: middle;
+    }}
+    @media (max-width: 768px) {{
+      #controles-modo {{
+        top: 8px;
+        right: 8px;
+        left: 8px;
+        justify-content: space-between;
+        flex-wrap: wrap;
+      }}
+      #controles-modo button {{
+        flex: 1 1 auto;
+        padding: 8px 6px;
+        font-size: 11px;
+      }}
+      #info {{
+        display: none;
+      }}
     }}
   </style>
   <script type="importmap">
