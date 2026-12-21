@@ -1366,13 +1366,22 @@ function animate() {{
           !emWalkthrough && modoAtivo !== 'orbita' && modoAtivo !== 'montar' && modoAtivo !== 'rotas'
         );
       }}
+
       if (emWalkthrough && curvaWalk) {{
-        const pos = curvaWalk.getPointAt(tWalkthrough);
-        const prox = curvaWalk.getPointAt(Math.min(1, tWalkthrough + 0.01));
+        const t = (typeof tWalkthrough !== 'undefined') ? tWalkthrough : 0;
+        const pos = curvaWalk.getPointAt(t);
+        const prox = curvaWalk.getPointAt(Math.min(1, t + 0.01));
         grupoEstudante.visible = true;
         grupoEstudante.position.set(pos.x, pos.y, pos.z);
         grupoEstudante.rotation.y = Math.atan2(prox.x - pos.x, prox.z - pos.z);
-        // Usa a mesma animação de pernas/braços aqui!
+
+        // Animação de pernas e braços durante o walkthrough
+        const tWalk = performance.now() * 0.012;
+        const swing = Math.sin(tWalk) * 0.65;
+        if (grupoEstudante.userData.pernaEsq) grupoEstudante.userData.pernaEsq.rotation.x = swing;
+        if (grupoEstudante.userData.pernaDir) grupoEstudante.userData.pernaDir.rotation.x = -swing;
+        if (grupoEstudante.userData.bracoEsq) grupoEstudante.userData.bracoEsq.rotation.x = -swing * 0.8;
+        if (grupoEstudante.userData.bracoDir) grupoEstudante.userData.bracoDir.rotation.x = swing * 0.8;
       }}
 
       if (modoAtivo === 'criativo') {{
@@ -1443,7 +1452,7 @@ function animate() {{
         }}
       }} else {{
         // Fora do modo Andar: devolve o controle para o OrbitControls (exceto durante cutscene)
-        grupoEstudante.visible = visaoIsometrica;
+        grupoEstudante.visible = visaoIsometrica || emWalkthrough;
         if (!emWalkthrough) {{
           controls.enabled = true;
           controls.update();
