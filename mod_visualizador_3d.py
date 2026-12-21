@@ -305,6 +305,36 @@ def gerar_html_cena_3d(
       <button id="btn-montar">Montar Blocos</button>
       <button id="btn-rotas">Rotas &amp; Cutscene</button>
       <button id="btn-criativo">Andar (WASD)</button>
+      <!-- Botão Tela Cheia no topo esquerdo -->
+    <button id="btn-fullscreen" style="
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      background: #238636;
+      color: #fff;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: bold;
+      cursor: pointer;
+      z-index: 999;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    ">
+      <span>📱</span> <strong>TELA CHEIA</strong>
+    </button>
+
+    <!-- Botão de Visão (Perspectiva vs Isométrica) nos Controles -->
+    <div id="controles-modo">
+      <button id="btn-orbita" class="ativo">Órbita</button>
+      <button id="btn-montar">Montar</button>
+      <button id="btn-rotas">Rotas</button>
+      <button id="btn-criativo">Andar (Estudante)</button>
+      <button id="btn-visao" style="background: #0284c7; border-color: #38bdf8;">📐 Isométrica</button>
+    </div>
     </div>
 
     <div id="painel-rotas">
@@ -432,6 +462,40 @@ def gerar_html_cena_3d(
     camera.position.set(center.x + 85, 85, center.z + 105);
     controls.target.copy(center);
     controls.update();
+//======
+// container
+//======
+const btnFS = document.getElementById('btn-fullscreen');
+    btnFS.addEventListener('click', () => {
+      const el = document.getElementById('cena-container');
+      if (!document.fullscreenElement) {
+        el.requestFullscreen().catch(err => {
+          // Fallback para iOS Safari (que não suporta fullscreen em div comum)
+          el.style.position = 'fixed';
+          el.style.top = '0'; el.style.left = '0';
+          el.style.width = '100vw'; el.style.height = '100vh';
+          el.style.zIndex = '99999';
+          btnFS.innerHTML = '<span>✕</span> <strong>SAIR</strong>';
+        });
+        btnFS.innerHTML = '<span>✕</span> <strong>SAIR</strong>';
+      } else {
+        document.exitFullscreen();
+        btnFS.innerHTML = '<span>📱</span> <strong>TELA CHEIA</strong>';
+      }
+    });
+
+    document.addEventListener('fullscreenchange', () => {
+      const el = document.getElementById('cena-container');
+      if (!document.fullscreenElement) {
+        el.style.position = 'relative';
+        el.style.width = '100vw'; el.style.height = '720px';
+        btnFS.innerHTML = '<span>📱</span> <strong>TELA CHEIA</strong>';
+      }
+      camera.aspect = el.clientWidth / el.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(el.clientWidth, el.clientHeight);
+    });
+    
 
     {js_criativo}
 
@@ -745,6 +809,64 @@ def gerar_html_cena_3d(
     criarFantasma();
     {js_atmosfera}
     {js_mobile}
+
+//=====
+// modelo low poli
+//=====
+const btnFS = document.getElementById('btn-fullscreen');
+    btnFS.addEventListener('click', () => {
+      const el = document.getElementById('cena-container');
+      if (!document.fullscreenElement) {
+        el.requestFullscreen().catch(err => {
+          // Fallback para iOS Safari (que não suporta fullscreen em div comum)
+          el.style.position = 'fixed';
+          el.style.top = '0'; el.style.left = '0';
+          el.style.width = '100vw'; el.style.height = '100vh';
+          el.style.zIndex = '99999';
+          btnFS.innerHTML = '<span>✕</span> <strong>SAIR</strong>';
+        });
+        btnFS.innerHTML = '<span>✕</span> <strong>SAIR</strong>';
+      } else {
+        document.exitFullscreen();
+        btnFS.innerHTML = '<span>📱</span> <strong>TELA CHEIA</strong>';
+      }
+    });
+
+    document.addEventListener('fullscreenchange', () => {
+      const el = document.getElementById('cena-container');
+      if (!document.fullscreenElement) {
+        el.style.position = 'relative';
+        el.style.width = '100vw'; el.style.height = '720px';
+        btnFS.innerHTML = '<span>📱</span> <strong>TELA CHEIA</strong>';
+      }
+      camera.aspect = el.clientWidth / el.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(el.clientWidth, el.clientHeight);
+    });
+
+          
+    // =====================================================
+    // botao perspeciva
+    // =====================================================
+
+    let visaoIsometrica = false;
+    const btnVisao = document.getElementById('btn-visao');
+
+    btnVisao.addEventListener('click', () => {
+      visaoIsometrica = !visaoIsometrica;
+      if (visaoIsometrica) {
+        btnVisao.innerHTML = '👁️ Perspectiva';
+        btnVisao.style.background = '#2563eb';
+        
+        // Vista Isométrica 2.5D (ângulo fixo diagonal)
+        camera.position.set(grupoEstudante.position.x + 18, 16, grupoEstudante.position.z + 18);
+        camera.lookAt(grupoEstudante.position);
+        controls.target.copy(grupoEstudante.position);
+      } else {
+        btnVisao.innerHTML = '📐 Isométrica';
+        btnVisao.style.background = '#0284c7';
+      }
+    });
 
     // =====================================================
     // REDE DE ROTAS CAMINHÁVEIS (DIJKSTRA) + CUTSCENE
@@ -1079,6 +1201,22 @@ def gerar_html_cena_3d(
           !emWalkthrough && modoAtivo !== 'orbita' && modoAtivo !== 'montar' && modoAtivo !== 'rotas'
         );
       }}
+      if (modoAtivo === 'criativo') {
+      grupoEstudante.visible = true;
+      
+      // A câmera segue o Estudante Novato
+      if (visaoIsometrica) {
+        camera.position.set(grupoEstudante.position.x + 18, 16, grupoEstudante.position.z + 18);
+        camera.lookAt(grupoEstudante.position);
+      } else {
+        // Câmera em 3ª pessoa seguindo atrás do personagem
+        const offset = new THREE.Vector3(0, 3.5, 7).applyQuaternion(grupoEstudante.quaternion);
+        camera.position.copy(grupoEstudante.position).add(offset);
+        camera.lookAt(grupoEstudante.position.clone().add(new THREE.Vector3(0, 1.3, 0)));
+      }
+    } else {
+      grupoEstudante.visible = false;
+    }
       if (emWalkthrough && curvaWalk) {{
         progressoWalk += 0.0022;
         if (progressoWalk >= 1) {{
