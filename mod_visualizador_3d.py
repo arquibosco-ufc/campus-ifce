@@ -1366,7 +1366,7 @@ function animate() {{
           !emWalkthrough && modoAtivo !== 'orbita' && modoAtivo !== 'montar' && modoAtivo !== 'rotas'
         );
       }}
-      if (walkAtivo && curvaWalk) {{
+      if (emWalkthrough && curvaWalk) {{
         const pos = curvaWalk.getPointAt(tWalkthrough);
         const prox = curvaWalk.getPointAt(Math.min(1, tWalkthrough + 0.01));
         grupoEstudante.visible = true;
