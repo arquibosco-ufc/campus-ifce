@@ -333,7 +333,6 @@ def gerar_html_cena_3d(
         📐 Isométrica
       </button>
     </div>
-  </div>
 
     <div id="painel-rotas">
       <strong>🗺️ Navegação Interna (Estilo Maps)</strong>
@@ -460,27 +459,6 @@ def gerar_html_cena_3d(
     camera.position.set(center.x + 85, 85, center.z + 105);
     controls.target.copy(center);
     controls.update();
-//======
-// container
-//======
-const btnFS = document.getElementById('btn-fullscreen');
-    btnFS.addEventListener('click', () => {
-      const el = document.getElementById('cena-container');
-      if (!document.fullscreenElement) {
-        el.requestFullscreen().catch(err => {
-          // Fallback para iOS Safari (que não suporta fullscreen em div comum)
-          el.style.position = 'fixed';
-          el.style.top = '0'; el.style.left = '0';
-          el.style.width = '100vw'; el.style.height = '100vh';
-          el.style.zIndex = '99999';
-          btnFS.innerHTML = '<span>✕</span> <strong>SAIR</strong>';
-        });
-        btnFS.innerHTML = '<span>✕</span> <strong>SAIR</strong>';
-      } else {
-        document.exitFullscreen();
-        btnFS.innerHTML = '<span>📱</span> <strong>TELA CHEIA</strong>';
-      }
-    });
 
     document.addEventListener('fullscreenchange', () => {
       const el = document.getElementById('cena-container');
