@@ -458,20 +458,7 @@ def gerar_html_cena_3d(
 
     camera.position.set(center.x + 85, 85, center.z + 105);
     controls.target.copy(center);
-    controls.update();
-
-    document.addEventListener('fullscreenchange', () => {
-      const el = document.getElementById('cena-container');
-      if (!document.fullscreenElement) {
-        el.style.position = 'relative';
-        el.style.width = '100vw'; el.style.height = '720px';
-        btnFS.innerHTML = '<span>📱</span> <strong>TELA CHEIA</strong>';
-      }
-      camera.aspect = el.clientWidth / el.clientHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(el.clientWidth, el.clientHeight);
-    });
-    
+    controls.update();       
 
     {js_criativo}
 
