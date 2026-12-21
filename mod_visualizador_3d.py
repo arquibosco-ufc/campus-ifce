@@ -1332,31 +1332,38 @@ def gerar_html_cena_3d(
         );
       }}
       if (modoAtivo === 'criativo') {{
+        // 1. Garante que o OrbitControls NAO brigue com a câmera
+        controls.enabled = false;
         grupoEstudante.visible = true;
 
-        // Velocidade do boneco (ajusta se quiser mais rápido/devagar)
-        const vel = 0.35;
+        // 2. Soma teclado (PC) + analógico (Celular, se existir)
         let dx = 0;
         let dz = 0;
+
         if (teclasEstudante.w) dz -= 1;
         if (teclasEstudante.s) dz += 1;
         if (teclasEstudante.a) dx -= 1;
         if (teclasEstudante.d) dx += 1;
 
-        if (dx !== 0 || dz !== 0) {{
+        // Se o seu mod_camera_mobile expõe moveX / moveZ, soma aqui também
+        if (typeof joyMoveX !== 'undefined') dx += joyMoveX;
+        if (typeof joyMoveZ !== 'undefined') dz += joyMoveZ;
+
+        // 3. Move o boneco e gira na direção da caminhada
+        const vel = 0.4;
+        if (Math.abs(dx) > 0.05 || Math.abs(dz) > 0.05) {{
           const len = Math.hypot(dx, dz);
           dx /= len;
           dz /= len;
 
           grupoEstudante.position.x += dx * vel;
           grupoEstudante.position.z += dz * vel;
-          // Gira o boneco para olhar na direção que está andando
           grupoEstudante.rotation.y = Math.atan2(dx, dz);
         }}
 
-        // A câmera apenas SEGUE o boneco, mudando o ângulo conforme a configuração Isométrica
+        // 4. Posiciona a câmera SEMPRE seguindo o boneco (zero briga!)
         if (visaoIsometrica) {{
-          // Configuração Isométrica (câmera diagonal alta acompanhando o boneco)
+          // Câmera Isométrica acompanhando o boneco
           camera.position.set(
             grupoEstudante.position.x + 22,
             24,
@@ -1364,7 +1371,7 @@ def gerar_html_cena_3d(
           );
           camera.lookAt(grupoEstudante.position);
         }} else {{
-          // Configuração Perspectiva 3ª pessoa (atrás e acima do boneco para ele SEMPRE aparecer)
+          // Câmera Perspectiva 3ª pessoa acompanhando o boneco
           camera.position.set(
             grupoEstudante.position.x,
             8,
@@ -1377,8 +1384,12 @@ def gerar_html_cena_3d(
           );
         }}
       }} else {{
-        // Mesmo fora do modo Andar, deixa ele visível na entrada se estiver em Isométrica
+        // Fora do modo Andar, devolve o controle para o OrbitControls
+        controls.enabled = true;
         grupoEstudante.visible = visaoIsometrica;
+        if (modoAtivo === 'orbita' || modoAtivo === 'montar') {{
+          controls.update();
+        }}
       }}
 
       renderer.render(scene, camera);
