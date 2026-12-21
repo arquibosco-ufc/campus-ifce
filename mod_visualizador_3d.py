@@ -882,6 +882,21 @@ def gerar_html_cena_3d(
     grupoEstudante.visible = false;
     scene.add(grupoEstudante);
 
+    // Estado de teclas para mover o Estudante em QUALQUER câmera (Perspectiva ou Isométrica)
+    const teclasEstudante = {{ w: false, a: false, s: false, d: false }};
+    window.addEventListener('keydown', (e) => {{
+      const k = e.key.toLowerCase();
+      if (k in teclasEstudante) teclasEstudante[k] = true;
+    }});
+    window.addEventListener('keyup', (e) => {{
+      const k = e.key.toLowerCase();
+      if (k in teclasEstudante) teclasEstudante[k] = false;
+    }});
+
+    // Garante que o boneco comece visível na Entrada Principal do térreo
+    grupoEstudante.position.set(center.x - 12, 0, center.z + 36);
+    grupoEstudante.scale.set(1.3, 1.3, 1.3); // Um pouco maior para ficar bem visível de cima
+
     // =====================================================
     // BOTÃO TELA CHEIA
     // =====================================================
@@ -1318,33 +1333,52 @@ def gerar_html_cena_3d(
       }}
       if (modoAtivo === 'criativo') {{
         grupoEstudante.visible = true;
+
+        // Velocidade do boneco (ajusta se quiser mais rápido/devagar)
+        const vel = 0.35;
+        let dx = 0;
+        let dz = 0;
+        if (teclasEstudante.w) dz -= 1;
+        if (teclasEstudante.s) dz += 1;
+        if (teclasEstudante.a) dx -= 1;
+        if (teclasEstudante.d) dx += 1;
+
+        if (dx !== 0 || dz !== 0) {{
+          const len = Math.hypot(dx, dz);
+          dx /= len;
+          dz /= len;
+
+          grupoEstudante.position.x += dx * vel;
+          grupoEstudante.position.z += dz * vel;
+          // Gira o boneco para olhar na direção que está andando
+          grupoEstudante.rotation.y = Math.atan2(dx, dz);
+        }}
+
+        // A câmera apenas SEGUE o boneco, mudando o ângulo conforme a configuração Isométrica
         if (visaoIsometrica) {{
-          camera.position.set(grupoEstudante.position.x + 18, 16, grupoEstudante.position.z + 18);
+          // Configuração Isométrica (câmera diagonal alta acompanhando o boneco)
+          camera.position.set(
+            grupoEstudante.position.x + 22,
+            24,
+            grupoEstudante.position.z + 22
+          );
           camera.lookAt(grupoEstudante.position);
         }} else {{
-          const offset = new THREE.Vector3(0, 3.5, 7).applyQuaternion(grupoEstudante.quaternion);
-          camera.position.copy(grupoEstudante.position).add(offset);
-          camera.lookAt(grupoEstudante.position.clone().add(new THREE.Vector3(0, 1.3, 0)));
+          // Configuração Perspectiva 3ª pessoa (atrás e acima do boneco para ele SEMPRE aparecer)
+          camera.position.set(
+            grupoEstudante.position.x,
+            8,
+            grupoEstudante.position.z + 14
+          );
+          camera.lookAt(
+            grupoEstudante.position.x,
+            1.5,
+            grupoEstudante.position.z
+          );
         }}
       }} else {{
-        grupoEstudante.visible = false;
-      }}
-      if (emWalkthrough && curvaWalk) {{
-        progressoWalk += 0.0022;
-        if (progressoWalk >= 1) {{
-          progressoWalk = 1;
-          emWalkthrough = false;
-          controls.enabled = true;
-          document.getElementById('btn-parar-walk').style.display = 'none';
-        }}
-        const pos = curvaWalk.getPointAt(progressoWalk);
-        const look = curvaWalk.getPointAt(Math.min(1, progressoWalk + 0.04));
-        camera.position.set(pos.x, pos.y + 3.2, pos.z);
-        camera.lookAt(look.x, look.y + 1.8, look.z);
-      }} else if (modoAtivo === 'orbita' || modoAtivo === 'montar') {{
-        controls.update();
-      }} else {{
-        atualizarModoCriativo();
+        // Mesmo fora do modo Andar, deixa ele visível na entrada se estiver em Isométrica
+        grupoEstudante.visible = visaoIsometrica;
       }}
 
       renderer.render(scene, camera);
