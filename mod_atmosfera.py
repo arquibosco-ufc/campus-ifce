@@ -75,7 +75,7 @@ def gerar_js_atmosfera() -> str:
 
     // Controle do tempo (0.0 a 1.0 = ciclo completo dia/noite)
     let tempoDia = 0.28; // começa de manhã ensolarada
-    const VELOCIDADE_CICLO = 0.00035; // ajuste se quiser mais rápido/lento
+    const VELOCIDADE_CICLO = 0.00018; // ajuste se quiser mais rápido/lento
 
     const corDia = new THREE.Color('#87ceeb');
     const corPorDoSol = new THREE.Color('#ff8c42');
