@@ -476,18 +476,77 @@ def gerar_html_cena_3d(
     baseTerreno.position.set(center.x, 0.0, center.z);
     grupoBaseLimpa.add(baseTerreno);
 
-    // Corredores/vias principais desenhados no chão
-    const matVia = new THREE.MeshStandardMaterial({{ color: 0x4b5563, roughness: 0.9 }});
-    const addVia = (x, z, w, d) => {{
-      const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.06, d), matVia);
-      m.position.set(center.x + x, 0.03, center.z + z);
-      grupoBaseLimpa.add(m);
+    // =====================================================
+    // PAVIMENTO TÉRREO: VIAS INTERNAS E ESCADAS/ELEVADORES
+    // =====================================================
+    const grupoTerreoVias = new THREE.Group();
+    grupoTerreoVias.name = 'pavimento_terreo_vias';
+    scene.add(grupoTerreoVias);
+
+    // Materiais com as cores do croqui
+    const matViaHorizontal = new THREE.MeshStandardMaterial({{ color: 0x6ee7b7, roughness: 0.65 }}); // Verde claro
+    const matViaVertical   = new THREE.MeshStandardMaterial({{ color: 0xef4444, roughness: 0.65 }}); // Vermelho
+    const matEscadaAzul    = new THREE.MeshStandardMaterial({{ color: 0x2563eb, roughness: 0.4, metalness: 0.1 }}); // Azul
+
+    // Helper: Via Horizontal (leste-oeste)
+    const addViaH = (x, z, largura, espessura = 1.6) => {{
+      const m = new THREE.Mesh(new THREE.BoxGeometry(largura, 0.12, espessura), matViaHorizontal);
+      m.position.set(center.x + x, 0.06, center.z + z);
+      grupoTerreoVias.add(m);
     }};
-    addVia(0, 8, 130, 4.5);     // Eixo Leste-Oeste principal
-    addVia(-14, -4, 4.5, 82);   // Eixo Norte-Sul Oeste (Refeitório/Ginásio)
-    addVia(14, -4, 4.5, 82);    // Eixo Norte-Sul Leste (Central/Pesquisa)
-    addVia(0, -16, 95, 3.8);    // Eixo Norte (Bloco 3 / Construção Civil)
-    addVia(0, 32, 4.5, 18);     // Acesso da Entrada Principal ao Auditório/ADM
+
+    // Helper: Via Vertical (norte-sul)
+    const addViaV = (x, z, comprimento, espessura = 1.6) => {{
+      const m = new THREE.Mesh(new THREE.BoxGeometry(espessura, 0.14, comprimento), matViaVertical);
+      m.position.set(center.x + x, 0.07, center.z + z);
+      grupoTerreoVias.add(m);
+    }};
+
+    // Helper: Caixa de Escada / Elevador (azul)
+    const addEscadaElevador = (x, z, w = 2.6, d = 2.6, h = 1.8) => {{
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), matEscadaAzul);
+      m.position.set(center.x + x, h / 2, center.z + z);
+      grupoTerreoVias.add(m);
+    }};
+
+    // --- 1. VIAS HORIZONTAIS (VERDE CLARO) ---
+    addViaH(29, -32, 38);     // Norte: entre Construção Civil (b7) e Pesquisa/Eletro (b2/b9)
+    addViaH(-1, -22, 22);     // Cruzando o centro em H do Bloco 3 (b3)
+    addViaH(36, -24, 12);     // Trecho curto em frente à Eletrotécnica (b9)
+    addViaH(-19, -11, 106);   // Eixo principal Norte da Telemática (b23) até acesso A (Oeste)
+    addViaH(-11, -6, 74);     // Corredor interno central da Telemática (b23)
+    addViaH(-29, -1, 38);     // Sul da Telemática / Química (lado oeste)
+    addViaH(24, -1, 20);      // Sul da Telemática / Incubadora e Relações (lado leste)
+    addViaH(18, 16, 72);      // Norte do Auditório/ADM (b1) ligando Ginásio à Mecânica
+    addViaH(-40, 26, 12);     // Ligação curta entre Teatro (b4) e Casa de Artes (b5)
+    addViaH(6, 34, 132);      // Eixo principal Sul (b1) até acesso A (Leste)
+
+    // --- 2. VIAS VERTICAIS (VERMELHO) ---
+    addViaV(-48, -5.5, 11);   // Lateral oeste da Telemática (b23) / Mini Refeitório (b16)
+    addViaV(-30, -20.5, 19);  // Entre Poliesportivo (b19) e Refeitório (b21)
+    addViaV(-14, -20.5, 19);  // Entre Refeitório (b21) e Bloco 3 (b3)
+    addViaV(-12, -3, 78);     // Eixo vertical principal (acesso A Norte ao acesso A Sul)
+    addViaV(-32, 24, 20);     // Entre Casa de Artes (b5) e Ginásio (b10)
+    addViaV(12, -8, 48);      // Entre Bloco 3 / Central (b6) e Bloco da Pesquisa (b2)
+    addViaV(34, -10, 52);     // Entre Pesquisa/Central e Eletrotécnica/Mecânica (b9/b15)
+    addViaV(52, 4, 24);       // Lateral leste entre Mecânica (b15) e Marcenaria (b14)
+
+    // --- 3. CAIXAS DE ESCADA / ELEVADOR (AZUL) ---
+    addEscadaElevador(30, -37);   // Construção Civil (b7)
+    addEscadaElevador(-2, -22);   // Bloco de Salas e Estacionamento (b3)
+    addEscadaElevador(22, -26);   // Bloco da Pesquisa (b2)
+    addEscadaElevador(42, -26);   // Eletrotécnica (b9)
+    addEscadaElevador(-48, -14);  // Encontro Poliesportivo / Telemática
+    addEscadaElevador(-38, -6);   // Telemática (b23) - oeste norte
+    addEscadaElevador(-38, -1);   // Telemática (b23) - oeste sul
+    addEscadaElevador(-2, -6);    // Telemática (b23) - central
+    addEscadaElevador(36, -6);    // Encontro Telemática / Mecânica (b15)
+    addEscadaElevador(21, 3);     // Incubadora (b11) / Relações Empresariais (b22)
+    addEscadaElevador(-42, 18);   // Casa de Artes (b5)
+    addEscadaElevador(-52, 28);   // Teatro (b4)
+    addEscadaElevador(-18, 20);   // Ginásio (b10) / Auditório
+    addEscadaElevador(0, 26);     // Auditório / ADM (b1) - centro
+    addEscadaElevador(30, 26);    // Auditório / ADM (b1) - leste
 
     // =====================================================
     // CATÁLOGO OFICIAL — 24 SETORES COM GABARITO E ENCAIXE
