@@ -298,14 +298,10 @@ def gerar_html_cena_3d(
       <strong>Campus IFCE 3D (Órbita)</strong><br />
       Arraste para girar · Scroll para zoom · Botão direito para mover
     </div>
+
     <div id="ficha-bloco"></div>
 
-    <div id="controles-modo">
-      <button id="btn-orbita" class="ativo">Órbita</button>
-      <button id="btn-montar">Montar Blocos</button>
-      <button id="btn-rotas">Rotas &amp; Cutscene</button>
-      <button id="btn-criativo">Andar (WASD)</button>
-      <!-- Botão Tela Cheia no topo esquerdo -->
+    <!-- Botão Tela Cheia -->
     <button id="btn-fullscreen" style="
       position: absolute;
       top: 12px;
@@ -327,15 +323,17 @@ def gerar_html_cena_3d(
       <span>📱</span> <strong>TELA CHEIA</strong>
     </button>
 
-    <!-- Botão de Visão (Perspectiva vs Isométrica) nos Controles -->
+    <!-- Controles de modo (apenas UM bloco) -->
     <div id="controles-modo">
       <button id="btn-orbita" class="ativo">Órbita</button>
       <button id="btn-montar">Montar</button>
-      <button id="btn-rotas">Rotas</button>
-      <button id="btn-criativo">Andar (Estudante)</button>
-      <button id="btn-visao" style="background: #0284c7; border-color: #38bdf8;">📐 Isométrica</button>
+      <button id="btn-rotas">Rotas &amp; Cutscene</button>
+      <button id="btn-criativo">Andar (WASD)</button>
+      <button id="btn-visao" style="background: #0284c7; border-color: #38bdf8;">
+        📐 Isométrica
+      </button>
     </div>
-    </div>
+  </div>
 
     <div id="painel-rotas">
       <strong>🗺️ Navegação Interna (Estilo Maps)</strong>
@@ -810,63 +808,108 @@ const btnFS = document.getElementById('btn-fullscreen');
     {js_atmosfera}
     {js_mobile}
 
-//=====
-// modelo low poli
-//=====
-const btnFS = document.getElementById('btn-fullscreen');
-    btnFS.addEventListener('click', () => {
+// =====================================================
+    // ESTUDANTE NOVATO (Camisa Vermelha, Calça Verde)
+    // =====================================================
+    const grupoEstudante = new THREE.Group();
+
+    const cabeca = new THREE.Mesh(
+      new THREE.BoxGeometry(0.4, 0.4, 0.4),
+      new THREE.MeshStandardMaterial({{ color: 0xffdbac }})
+    );
+    cabeca.position.y = 1.7;
+
+    const cabelo = new THREE.Mesh(
+      new THREE.BoxGeometry(0.42, 0.15, 0.42),
+      new THREE.MeshStandardMaterial({{ color: 0x4a3728 }})
+    );
+    cabelo.position.set(0, 1.85, 0.02);
+
+    const camisa = new THREE.Mesh(
+      new THREE.BoxGeometry(0.55, 0.65, 0.32),
+      new THREE.MeshStandardMaterial({{ color: 0xd9383a }})
+    );
+    camisa.position.y = 1.25;
+
+    const pernaE = new THREE.Mesh(
+      new THREE.BoxGeometry(0.2, 0.6, 0.2),
+      new THREE.MeshStandardMaterial({{ color: 0x2e6b3e }})
+    );
+    pernaE.position.set(-0.13, 0.6, 0);
+    const pernaD = pernaE.clone();
+    pernaD.position.x = 0.13;
+
+    const tenisE = new THREE.Mesh(
+      new THREE.BoxGeometry(0.22, 0.12, 0.32),
+      new THREE.MeshStandardMaterial({{ color: 0xeeeeee }})
+    );
+    tenisE.position.set(-0.13, 0.25, 0.05);
+    const tenisD = tenisE.clone();
+    tenisD.position.x = 0.13;
+
+    const mochila = new THREE.Mesh(
+      new THREE.BoxGeometry(0.38, 0.45, 0.16),
+      new THREE.MeshStandardMaterial({{ color: 0x1e3a8a }})
+    );
+    mochila.position.set(0, 1.3, -0.2);
+
+    grupoEstudante.add(cabeca, cabelo, camisa, pernaE, pernaD, tenisE, tenisD, mochila);
+    grupoEstudante.position.set(center.x, 0, center.z + 25);
+    grupoEstudante.visible = false;
+    scene.add(grupoEstudante);
+
+    // =====================================================
+    // BOTÃO TELA CHEIA
+    // =====================================================
+    const btnFS = document.getElementById('btn-fullscreen');
+    btnFS.addEventListener('click', () => {{
       const el = document.getElementById('cena-container');
-      if (!document.fullscreenElement) {
-        el.requestFullscreen().catch(err => {
-          // Fallback para iOS Safari (que não suporta fullscreen em div comum)
+      if (!document.fullscreenElement) {{
+        el.requestFullscreen().catch(() => {{
           el.style.position = 'fixed';
           el.style.top = '0'; el.style.left = '0';
           el.style.width = '100vw'; el.style.height = '100vh';
           el.style.zIndex = '99999';
           btnFS.innerHTML = '<span>✕</span> <strong>SAIR</strong>';
-        });
+        }});
         btnFS.innerHTML = '<span>✕</span> <strong>SAIR</strong>';
-      } else {
+      }} else {{
         document.exitFullscreen();
         btnFS.innerHTML = '<span>📱</span> <strong>TELA CHEIA</strong>';
-      }
-    });
+      }}
+    }});
 
-    document.addEventListener('fullscreenchange', () => {
+    document.addEventListener('fullscreenchange', () => {{
       const el = document.getElementById('cena-container');
-      if (!document.fullscreenElement) {
+      if (!document.fullscreenElement) {{
         el.style.position = 'relative';
-        el.style.width = '100vw'; el.style.height = '720px';
+        el.style.width = '100vw'; el.style.height = '{altura_px}px';
         btnFS.innerHTML = '<span>📱</span> <strong>TELA CHEIA</strong>';
-      }
+      }}
       camera.aspect = el.clientWidth / el.clientHeight;
       camera.updateProjectionMatrix();
       renderer.setSize(el.clientWidth, el.clientHeight);
-    });
+    }});
 
-          
     // =====================================================
-    // botao perspeciva
+    // BOTÃO PERSPECTIVA / ISOMÉTRICA
     // =====================================================
-
     let visaoIsometrica = false;
     const btnVisao = document.getElementById('btn-visao');
 
-    btnVisao.addEventListener('click', () => {
+    btnVisao.addEventListener('click', () => {{
       visaoIsometrica = !visaoIsometrica;
-      if (visaoIsometrica) {
+      if (visaoIsometrica) {{
         btnVisao.innerHTML = '👁️ Perspectiva';
         btnVisao.style.background = '#2563eb';
-        
-        // Vista Isométrica 2.5D (ângulo fixo diagonal)
         camera.position.set(grupoEstudante.position.x + 18, 16, grupoEstudante.position.z + 18);
         camera.lookAt(grupoEstudante.position);
         controls.target.copy(grupoEstudante.position);
-      } else {
+      }} else {{
         btnVisao.innerHTML = '📐 Isométrica';
         btnVisao.style.background = '#0284c7';
-      }
-    });
+      }}
+    }});
 
     // =====================================================
     // REDE DE ROTAS CAMINHÁVEIS (DIJKSTRA) + CUTSCENE
@@ -1201,22 +1244,19 @@ const btnFS = document.getElementById('btn-fullscreen');
           !emWalkthrough && modoAtivo !== 'orbita' && modoAtivo !== 'montar' && modoAtivo !== 'rotas'
         );
       }}
-      if (modoAtivo === 'criativo') {
-      grupoEstudante.visible = true;
-      
-      // A câmera segue o Estudante Novato
-      if (visaoIsometrica) {
-        camera.position.set(grupoEstudante.position.x + 18, 16, grupoEstudante.position.z + 18);
-        camera.lookAt(grupoEstudante.position);
-      } else {
-        // Câmera em 3ª pessoa seguindo atrás do personagem
-        const offset = new THREE.Vector3(0, 3.5, 7).applyQuaternion(grupoEstudante.quaternion);
-        camera.position.copy(grupoEstudante.position).add(offset);
-        camera.lookAt(grupoEstudante.position.clone().add(new THREE.Vector3(0, 1.3, 0)));
-      }
-    } else {
-      grupoEstudante.visible = false;
-    }
+      if (modoAtivo === 'criativo') {{
+        grupoEstudante.visible = true;
+        if (visaoIsometrica) {{
+          camera.position.set(grupoEstudante.position.x + 18, 16, grupoEstudante.position.z + 18);
+          camera.lookAt(grupoEstudante.position);
+        }} else {{
+          const offset = new THREE.Vector3(0, 3.5, 7).applyQuaternion(grupoEstudante.quaternion);
+          camera.position.copy(grupoEstudante.position).add(offset);
+          camera.lookAt(grupoEstudante.position.clone().add(new THREE.Vector3(0, 1.3, 0)));
+        }}
+      }} else {{
+        grupoEstudante.visible = false;
+      }}
       if (emWalkthrough && curvaWalk) {{
         progressoWalk += 0.0022;
         if (progressoWalk >= 1) {{
