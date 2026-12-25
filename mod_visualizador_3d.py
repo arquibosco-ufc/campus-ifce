@@ -891,6 +891,7 @@ def gerar_html_cena_3d(
     mochila.position.set(0, 1.3, -0.2);
 
     grupoEstudante.add(cabeca, cabelo, camisa, pernaE, pernaD, tenisE, tenisD, mochila);
+    grupoEstudante.userData = {{ pernaEsq: pernaE, pernaDir: pernaD, bracoEsq: null, bracoDir: null }};
     grupoEstudante.position.set(center.x, 0, center.z + 25);
     grupoEstudante.visible = false;
     scene.add(grupoEstudante);
