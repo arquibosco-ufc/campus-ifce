@@ -46,7 +46,8 @@ def get_js_camera_mobile() -> str:
         pointer-events: none;
       `;
       padContainer.appendChild(knob);
-      document.body.appendChild(padContainer);
+      const containerCena = document.getElementById('cena-container') || document.body;
+      containerCena.appendChild(zonaJoy); // coloca dentro do #cena-container!
 
       // Vetor de movimento do analógico (-1 a 1)
       const walkJoy = { active: false, id: null, dx: 0, dy: 0 };
@@ -97,6 +98,118 @@ def get_js_camera_mobile() -> str:
       }
       padContainer.addEventListener('touchend', resetJoy, { passive: true });
       padContainer.addEventListener('touchcancel', resetJoy, { passive: true });
+
+      // Cria a área invisível no canto inferior esquerdo (fica acima da legenda)
+const zonaJoy = document.createElement('div');
+zonaJoy.id = 'zona-joy-roblox';
+zonaJoy.style.cssText = `
+  position: absolute;
+  left: 0;
+  bottom: 48px;
+  width: 48%;
+  height: 45%;
+  z-index: 950;
+  touch-action: none;
+`;
+
+// Base translúcida (começa invisível)
+const baseJoy = document.createElement('div');
+baseJoy.style.cssText = `
+  position: absolute;
+  width: 110px;
+  height: 110px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+`;
+
+// Bolinha interna (thumb)
+const pinoJoy = document.createElement('div');
+pinoJoy.style.cssText = `
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.45);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+`;
+
+baseJoy.appendChild(pinoJoy);
+zonaJoy.appendChild(baseJoy);
+
+// Garante que fique DENTRO do #cena-container para aparecer em Tela Cheia
+const alvoFS = document.getElementById('cena-container') || document.body;
+alvoFS.appendChild(zonaJoy);
+
+// Variáveis globais lidas no animate() do mod_visualizador_3d.py
+window.joyMoveX = 0;
+window.joyMoveZ = 0;
+
+let touchIdJoy = null;
+let centroX = 0, centroY = 0;
+const raioMax = 45;
+
+zonaJoy.addEventListener('touchstart', (e) => {{
+  if (touchIdJoy !== null) return;
+  const t = e.changedTouches[0];
+  touchIdJoy = t.identifier;
+
+  const rect = zonaJoy.getBoundingClientRect();
+  centroX = t.clientX - rect.left;
+  centroY = t.clientY - rect.top;
+
+  baseJoy.style.left = centroX + 'px';
+  baseJoy.style.top = centroY + 'px';
+  baseJoy.style.opacity = '1';
+  pinoJoy.style.transform = 'translate(-50%, -50%)';
+}}, {{ passive: false }});
+
+zonaJoy.addEventListener('touchmove', (e) => {{
+  if (touchIdJoy === null) return;
+  for (const t of e.changedTouches) {{
+    if (t.identifier === touchIdJoy) {{
+      e.preventDefault();
+      const rect = zonaJoy.getBoundingClientRect();
+      let dx = (t.clientX - rect.left) - centroX;
+      let dy = (t.clientY - rect.top) - centroY;
+
+      const dist = Math.hypot(dx, dy);
+      if (dist > raioMax) {{
+        dx = (dx / dist) * raioMax;
+        dy = (dy / dist) * raioMax;
+      }}
+
+      pinoJoy.style.transform = `translate(calc(-50% + ${{dx}}px), calc(-50% + ${{dy}}px))`;
+      window.joyMoveX = dx / raioMax;
+      window.joyMoveZ = dy / raioMax;
+    }}
+  }}
+}}, {{ passive: false }});
+
+function finalizarToqueJoy(e) {{
+  for (const t of e.changedTouches) {{
+    if (t.identifier === touchIdJoy) {{
+      touchIdJoy = null;
+      window.joyMoveX = 0;
+      window.joyMoveZ = 0;
+      baseJoy.style.opacity = '0';
+      pinoJoy.style.transform = 'translate(-50%, -50%)';
+    }}
+  }}
+}}
+
+zonaJoy.addEventListener('touchend', finalizarToqueJoy);
+zonaJoy.addEventListener('touchcancel', finalizarToqueJoy);
+
+
+
 
       // Olhar em volta no modo Andar arrastando fora do analógico
       let lookId = null;
