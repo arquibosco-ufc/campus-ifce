@@ -1395,8 +1395,8 @@ function animate() {{
         if (teclasEstudante.a) dx -= 1;
         if (teclasEstudante.d) dx += 1;
 
-        if (typeof joyMoveX !== 'undefined') dx += joyMoveX;
-        if (typeof joyMoveZ !== 'undefined') dz += joyMoveZ;
+        if (typeof window.joyMoveX !== 'undefined') dx += window.joyMoveX;
+        if (typeof window.joyMoveZ !== 'undefined') dz += window.joyMoveZ;
 
         const andando = Math.abs(dx) > 0.05 || Math.abs(dz) > 0.05;
         const vel = 0.35;
