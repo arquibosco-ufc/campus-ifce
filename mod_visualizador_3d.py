@@ -1436,23 +1436,41 @@ function animate() {{
           ['pernaEsq', 'pernaDir', 'bracoEsq', 'bracoDir'].forEach((p) => {{
             if (grupoEstudante.userData[p]) grupoEstudante.userData[p].rotation.x *= 0.8;
           }});
+          const visitados = new Set();
+    const totalQuests = Object.keys(CATALOGO_BLOCOS).filter(k => CATALOGO_BLOCOS[k].sx !== null).length;
+
+    // Dentro do animate(), depois de mover o grupoEstudante:
+    Object.entries(CATALOGO_BLOCOS).forEach(([chave, spec]) => {{
+      if (spec.sx === null || visitados.has(chave)) return;
+      const dist = Math.hypot(
+        grupoEstudante.position.x - (center.x + spec.sx),
+        grupoEstudante.position.z - (center.z + spec.sz)
+      );
+      if (dist < Math.max(spec.w, spec.d) * 0.55) {{
+        visitados.add(chave);
+        fichaEl.style.display = 'block';
+        fichaEl.innerHTML =
+          `🏆 <strong>Descoberto! (${{visitados.size}}/${{totalQuests}})</strong><br />` +
+          `${{spec.num}} · ${{spec.nome}}`;
+      }}
+    }});          
         }}
 
         // CÂMERA
         if (visaoIsometrica) {{
           camera.position.set(
-            grupoEstudante.position.x + 22,
-            24,
-            grupoEstudante.position.z + 22
+            grupoEstudante.position.x + 12,
+            13,
+            grupoEstudante.position.z + 12
           );
-          camera.lookAt(grupoEstudante.position);
+          camera.lookAt(grupoEstudante.position.x, grupoEstudante.position.y + 1.2, grupoEstudante.position.z);
         }} else {{
-          const dist = 12;
+          const dist = 6.5;   // Antes era 12 — agora fica colado nas costas estilo Roblox
           const camX = grupoEstudante.position.x + Math.sin(yawCamera) * Math.cos(pitchCamera) * dist;
-          const camY = grupoEstudante.position.y + 2 + Math.sin(pitchCamera) * dist;
+          const camY = grupoEstudante.position.y + 1.8 + Math.sin(pitchCamera) * dist;
           const camZ = grupoEstudante.position.z + Math.cos(yawCamera) * Math.cos(pitchCamera) * dist;
           camera.position.set(camX, camY, camZ);
-          camera.lookAt(grupoEstudante.position.x, grupoEstudante.position.y + 1.5, grupoEstudante.position.z);
+          camera.lookAt(grupoEstudante.position.x, grupoEstudante.position.y + 1.4, grupoEstudante.position.z);
         }}
       }} else {{
         // Fora do modo Andar: devolve o controle para o OrbitControls (exceto durante cutscene)
