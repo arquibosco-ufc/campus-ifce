@@ -4,6 +4,16 @@ from mod_modo_criativo import gerar_js_modo_criativo
 from mod_atmosfera import gerar_js_atmosfera
 from mod_camera_mobile import get_js_camera_mobile
 
+import base64
+from pathlib import Path
+
+def _carregar_mapa_base64() -> str:
+    caminho = Path(__file__).parent / "mapa_campus.png"
+    if caminho.exists():
+        b64 = base64.b64encode(caminho.read_bytes()).decode("ascii")
+        return f"data:image/png;base64,{b64}"
+    return ""
+
 
 
 def gerar_html_cena_3d(
@@ -24,6 +34,7 @@ def gerar_html_cena_3d(
         velocidade_corrida=velocidade_corrida,
     )
     mostrar_paredes_js = "true" if mostrar_paredes_base else "false"
+    mapa_data_url = _carregar_mapa_base64()
 
     return f"""<!DOCTYPE html>
 <html lang="pt-BR">
@@ -466,17 +477,39 @@ def gerar_html_cena_3d(
     {js_criativo}
 
     // =====================================================
-    // BASE LIMPA DO CAMPUS (Ruas, Calçadas e Pátio Central)
+    // BASE LIMPA DO CAMPUS (Com mapa_campus.png em Base64)
     // =====================================================
     const grupoBaseLimpa = new THREE.Group();
     scene.add(grupoBaseLimpa);
 
+    const mapaDataUrl = "{mapa_data_url}";
+    const matTerreno = new THREE.MeshStandardMaterial({{
+      color: 0x26323a,
+      roughness: 0.98
+    }});
+
+    if (mapaDataUrl) {{
+      const texLoader = new THREE.TextureLoader();
+      const texMapa = texLoader.load(mapaDataUrl);
+      texMapa.colorSpace = THREE.SRGBColorSpace;
+      matTerreno.color.setHex(0xffffff); // Branco para não escurecer o mapa
+      matTerreno.map = texMapa;
+    }}
+
+    // Ajuste fino para casar o print com a escala dos blocos 3D
+    const MAPA_LARGURA = 220;  // Aumente/diminua até as ruas baterem com os blocos
+    const MAPA_ALTURA  = 220;  // Proporcional ao formato quadrado do mapa_campus.png
+    const MAPA_ROT_Y   = Math.PI; // Gire em Math.PI (180°) se as entradas ficarem invertidas
+    const MAPA_OFFSET_X = 0;   // Desloca para esquerda/direita
+    const MAPA_OFFSET_Z = 0;   // Desloca para norte/sul
+
     const baseTerreno = new THREE.Mesh(
-      new THREE.PlaneGeometry(165, 110),
-      new THREE.MeshStandardMaterial({{ color: 0x26323a, roughness: 0.98 }})
+      new THREE.PlaneGeometry(MAPA_LARGURA, MAPA_ALTURA),
+      matTerreno
     );
     baseTerreno.rotation.x = -Math.PI / 2;
-    baseTerreno.position.set(center.x, 0.0, center.z);
+    baseTerreno.rotation.z = MAPA_ROT_Y;
+    baseTerreno.position.set(center.x + MAPA_OFFSET_X, -0.01, center.z + MAPA_OFFSET_Z);
     grupoBaseLimpa.add(baseTerreno);
 
     // =====================================================
