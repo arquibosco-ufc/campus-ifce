@@ -643,9 +643,11 @@ def gerar_html_cena_3d(
     let andarAtual = 0;
     function irParaAndar(novoAndar) {{
       andarAtual = Math.max(0, Math.min(TOTAL_ANDARES - 1, novoAndar));
-      grupoEstudante.position.y = andarAtual * P_ANDAR;
+      if (typeof grupoEstudante !== 'undefined') {{
+        grupoEstudante.position.y = andarAtual * P_ANDAR;
+      }}
       grupoAndaresVias.forEach((g, idx) => {{ g.visible = (idx === andarAtual); }});
-      if (modoAtivo === 'criativo') {{
+      if (typeof modoAtivo !== 'undefined' && modoAtivo === 'criativo') {{
         aplicarCortePredios(true, (andarAtual + 1) * P_ANDAR + 0.25);
       }}
     }}
