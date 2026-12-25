@@ -641,21 +641,17 @@ def gerar_html_cena_3d(
     addEscadaElevador(30, 26, 2);    // Auditório / ADM leste (0º–1º)
 
    let andarAtual = 0;
- function irParaAndar(novoAndar) {{
-   andarAtual = Math.max(0, Math.min(TOTAL_ANDARES - 1, novoAndar));
-   if (typeof grupoEstudante !== 'undefined') {{
+   function irParaAndar(novoAndar) {{
+     andarAtual = Math.max(0, Math.min(TOTAL_ANDARES - 1, novoAndar));
      grupoEstudante.position.y = andarAtual * P_ANDAR;
+     grupoAndaresVias.forEach((g, idx) => {{ g.visible = (idx === andarAtual); }});
+     if (modoAtivo === 'criativo') {{
+       aplicarCortePredios(true, (andarAtual + 1) * P_ANDAR + 0.25);
+     }}
    }}
-   grupoAndaresVias.forEach((g, idx) => {{ g.visible = (idx === andarAtual); }});
-   if (typeof modoAtivo !== 'undefined' && modoAtivo === 'criativo') {{
-     aplicarCortePredios(true, (andarAtual + 1) * P_ANDAR + 0.25);
-   }}
- }}
- irParaAndar(0);
 
-    document.getElementById('sel-andar').addEventListener('change', (e) => {{
-      irParaAndar(parseInt(e.target.value || '0', 10));
-    }});
+   // Deixa apenas o Térreo (0º) visível no carregamento inicial, sem tocar no grupoEstudante
+   grupoAndaresVias.forEach((g, idx) => {{ g.visible = (idx === 0); }});
 
     // =====================================================
     // CATÁLOGO OFICIAL — 24 SETORES COM GABARITO E ENCAIXE
