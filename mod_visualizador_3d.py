@@ -364,6 +364,7 @@ def gerar_html_cena_3d(
         <option value="2">2º Andar (Escada/Elevador)</option>
         <option value="3">3º Andar (Escada/Elevador)</option>
         <option value="4">4º Andar (Escada/Elevador)</option>
+        <option value="5">5º Andar (Escada/Elevador)</option>
       </select>
 
       <button id="btn-tracar-rota" class="btn-rota">Traçar Rota</button>
@@ -528,76 +529,131 @@ def gerar_html_cena_3d(
     grupoBaseLimpa.add(baseTerreno);
 
     // =====================================================
-    // PAVIMENTO TÉRREO: VIAS INTERNAS E ESCADAS/ELEVADORES
+    // 6 PAVIMENTOS (0º Térreo ao 5º Andar) + VIAS ESPECÍFICAS
     // =====================================================
-    const grupoTerreoVias = new THREE.Group();
-    grupoTerreoVias.name = 'pavimento_terreo_vias';
-    scene.add(grupoTerreoVias);
+    const P_ANDAR = 3.2;
+    const TOTAL_ANDARES = 6; // 0, 1, 2, 3, 4, 5
+    const grupoAndaresVias = [];
 
-    // Materiais com as cores do croqui
-    const matViaHorizontal = new THREE.MeshStandardMaterial({{ color: 0x6ee7b7, roughness: 0.65 }}); // Verde claro
+    const matViaHorizontal = new THREE.MeshStandardMaterial({{ color: 0x6ee7b7, roughness: 0.65 }}); // Verde
     const matViaVertical   = new THREE.MeshStandardMaterial({{ color: 0xef4444, roughness: 0.65 }}); // Vermelho
-    const matEscadaAzul    = new THREE.MeshStandardMaterial({{ color: 0x2563eb, roughness: 0.4, metalness: 0.1 }}); // Azul
+    const matEscadaAzul    = new THREE.MeshStandardMaterial({{
+      color: 0x2563eb, roughness: 0.35, metalness: 0.15, transparent: true, opacity: 0.88
+    }});
 
-    // Helper: Via Horizontal (leste-oeste)
-    const addViaH = (x, z, largura, espessura = 1.6) => {{
+    const addViaH = (andar, x, z, largura, espessura = 1.4) => {{
+      const y = andar * P_ANDAR + 0.10;
       const m = new THREE.Mesh(new THREE.BoxGeometry(largura, 0.12, espessura), matViaHorizontal);
-      m.position.set(center.x + x, 0.06, center.z + z);
-      grupoTerreoVias.add(m);
+      m.position.set(center.x + x, y, center.z + z);
+      grupoAndaresVias[andar].add(m);
     }};
 
-    // Helper: Via Vertical (norte-sul)
-    const addViaV = (x, z, comprimento, espessura = 1.6) => {{
+    const addViaV = (andar, x, z, comprimento, espessura = 1.4) => {{
+      const y = andar * P_ANDAR + 0.11;
       const m = new THREE.Mesh(new THREE.BoxGeometry(espessura, 0.14, comprimento), matViaVertical);
-      m.position.set(center.x + x, 0.07, center.z + z);
-      grupoTerreoVias.add(m);
+      m.position.set(center.x + x, y, center.z + z);
+      grupoAndaresVias[andar].add(m);
     }};
 
-    // Helper: Caixa de Escada / Elevador (azul)
-    const addEscadaElevador = (x, z, w = 2.6, d = 2.6, h = 1.8) => {{
+    for (let a = 0; a < TOTAL_ANDARES; a++) {{
+      const g = new THREE.Group();
+      g.name = `vias_andar_${{a}}`;
+      scene.add(g);
+      grupoAndaresVias.push(g);
+    }}
+
+    // --- TÉRREO (0º): malha completa ---
+    addViaH(0, 29, -32, 38);
+    addViaH(0, -1, -22, 22);
+    addViaH(0, 36, -24, 12);
+    addViaH(0, -19, -11, 106);
+    addViaH(0, -11, -6, 74);
+    addViaH(0, -29, -1, 38);
+    addViaH(0, 24, -1, 20);
+    addViaH(0, 18, 16, 72);
+    addViaH(0, -40, 26, 12);
+    addViaH(0, 6, 34, 132);
+
+    addViaV(0, -48, -5.5, 11);
+    addViaV(0, -30, -20.5, 19);
+    addViaV(0, -14, -20.5, 19);
+    addViaV(0, -12, -3, 78);
+    addViaV(0, -32, 24, 20);
+    addViaV(0, 12, -8, 48);
+    addViaV(0, 34, -10, 52);
+    addViaV(0, 52, 4, 24);
+
+    // --- CONSTRUÇÃO CIVIL (b7): linha longitudinal no 0º e 1º ---
+    addViaH(0, 30, -38, 34);
+    addViaH(1, 30, -38, 34);
+
+    // --- BLOCO AO REDOR DA PISCINA (b1 / b23 / corredores próximos): 0º e 1º ---
+    addViaH(1, -10, -6, 74);   // Telemática / Biblioteca (b23)
+    addViaH(1, -29, -1, 32);   // Química (b20)
+    addViaH(1, 14, 24, 58);    // Auditórios / ADM (b1)
+    addViaV(1, -12, 6, 34);    // Ligação lateral oeste da piscina
+    addViaV(1, 12, 6, 34);     // Ligação lateral leste da piscina
+
+    // --- ELETROTÉCNICA (b9): via central do 0º ao 3º ---
+    for (let a = 0; a <= 3; a++) {{
+      addViaH(a, 42, -26, 15);
+    }}
+
+    // --- BLOCO VERMELHO / CENTRAL (b6): corredor do 1º ao 4º ---
+    for (let a = 1; a <= 4; a++) {{
+      addViaH(a, 24, 12, 16);
+    }}
+
+    // --- BLOCO DA PESQUISA (b2): linha central do 1º ao 5º ---
+    for (let a = 1; a <= 5; a++) {{
+      addViaH(a, 22, -26, 15);
+    }}
+
+    // --- BLOCO DIDÁTICO EM H (b3): 2 corredores na face interna do H do 2º ao 5º ---
+    for (let a = 2; a <= 5; a++) {{
+      addViaV(a, -7, -22, 22);  // face interna esquerda do H
+      addViaV(a,  3, -22, 22);  // face interna direita do H
+      addViaH(a, -2, -22, 10);  // travessa central ligando os dois braços do H
+    }}
+
+    // --- CAIXAS DE ESCADA / ELEVADOR (AZUL) ATRAVESSANDO ATÉ O TOPO DE CADA BLOCO ---
+    const grupoEscadasElevadores = new THREE.Group();
+    grupoEscadasElevadores.name = 'escadas_elevadores_azuis';
+    scene.add(grupoEscadasElevadores);
+
+    const addEscadaElevador = (x, z, pavimentos = 6, w = 2.6, d = 2.6) => {{
+      const h = pavimentos * P_ANDAR;
       const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), matEscadaAzul);
       m.position.set(center.x + x, h / 2, center.z + z);
-      grupoTerreoVias.add(m);
+      m.userData = {{ tipo: 'elevador_escada', x: center.x + x, z: center.z + z, maxAndar: pavimentos - 1 }};
+      grupoEscadasElevadores.add(m);
     }};
 
-    // --- 1. VIAS HORIZONTAIS (VERDE CLARO) ---
-    addViaH(29, -32, 38);     // Norte: entre Construção Civil (b7) e Pesquisa/Eletro (b2/b9)
-    addViaH(-1, -22, 22);     // Cruzando o centro em H do Bloco 3 (b3)
-    addViaH(36, -24, 12);     // Trecho curto em frente à Eletrotécnica (b9)
-    addViaH(-19, -11, 106);   // Eixo principal Norte da Telemática (b23) até acesso A (Oeste)
-    addViaH(-11, -6, 74);     // Corredor interno central da Telemática (b23)
-    addViaH(-29, -1, 38);     // Sul da Telemática / Química (lado oeste)
-    addViaH(24, -1, 20);      // Sul da Telemática / Incubadora e Relações (lado leste)
-    addViaH(18, 16, 72);      // Norte do Auditório/ADM (b1) ligando Ginásio à Mecânica
-    addViaH(-40, 26, 12);     // Ligação curta entre Teatro (b4) e Casa de Artes (b5)
-    addViaH(6, 34, 132);      // Eixo principal Sul (b1) até acesso A (Leste)
+    addEscadaElevador(30, -37, 2);   // Construção Civil (0º–1º)
+    addEscadaElevador(-2, -22, 6);   // Bloco em H (0º–5º)
+    addEscadaElevador(22, -26, 6);   // Bloco da Pesquisa (0º–5º)
+    addEscadaElevador(42, -26, 4);   // Eletrotécnica (0º–3º)
+    addEscadaElevador(24, 12, 5);    // Bloco Vermelho / Central (0º–4º)
+    addEscadaElevador(-38, -6, 2);   // Telemática oeste (0º–1º)
+    addEscadaElevador(-2, -6, 2);    // Telemática centro (0º–1º)
+    addEscadaElevador(36, -6, 4);    // Mecânica (0º–3º)
+    addEscadaElevador(0, 26, 2);     // Auditório / ADM (0º–1º)
+    addEscadaElevador(30, 26, 2);    // Auditório / ADM leste (0º–1º)
 
-    // --- 2. VIAS VERTICAIS (VERMELHO) ---
-    addViaV(-48, -5.5, 11);   // Lateral oeste da Telemática (b23) / Mini Refeitório (b16)
-    addViaV(-30, -20.5, 19);  // Entre Poliesportivo (b19) e Refeitório (b21)
-    addViaV(-14, -20.5, 19);  // Entre Refeitório (b21) e Bloco 3 (b3)
-    addViaV(-12, -3, 78);     // Eixo vertical principal (acesso A Norte ao acesso A Sul)
-    addViaV(-32, 24, 20);     // Entre Casa de Artes (b5) e Ginásio (b10)
-    addViaV(12, -8, 48);      // Entre Bloco 3 / Central (b6) e Bloco da Pesquisa (b2)
-    addViaV(34, -10, 52);     // Entre Pesquisa/Central e Eletrotécnica/Mecânica (b9/b15)
-    addViaV(52, 4, 24);       // Lateral leste entre Mecânica (b15) e Marcenaria (b14)
+    let andarAtual = 0;
+    function irParaAndar(novoAndar) {{
+      andarAtual = Math.max(0, Math.min(TOTAL_ANDARES - 1, novoAndar));
+      grupoEstudante.position.y = andarAtual * P_ANDAR;
+      grupoAndaresVias.forEach((g, idx) => {{ g.visible = (idx === andarAtual); }});
+      if (modoAtivo === 'criativo') {{
+        aplicarCortePredios(true, (andarAtual + 1) * P_ANDAR + 0.25);
+      }}
+    }}
+    irParaAndar(0);
 
-    // --- 3. CAIXAS DE ESCADA / ELEVADOR (AZUL) ---
-    addEscadaElevador(30, -37);   // Construção Civil (b7)
-    addEscadaElevador(-2, -22);   // Bloco de Salas e Estacionamento (b3)
-    addEscadaElevador(22, -26);   // Bloco da Pesquisa (b2)
-    addEscadaElevador(42, -26);   // Eletrotécnica (b9)
-    addEscadaElevador(-48, -14);  // Encontro Poliesportivo / Telemática
-    addEscadaElevador(-38, -6);   // Telemática (b23) - oeste norte
-    addEscadaElevador(-38, -1);   // Telemática (b23) - oeste sul
-    addEscadaElevador(-2, -6);    // Telemática (b23) - central
-    addEscadaElevador(36, -6);    // Encontro Telemática / Mecânica (b15)
-    addEscadaElevador(21, 3);     // Incubadora (b11) / Relações Empresariais (b22)
-    addEscadaElevador(-42, 18);   // Casa de Artes (b5)
-    addEscadaElevador(-52, 28);   // Teatro (b4)
-    addEscadaElevador(-18, 20);   // Ginásio (b10) / Auditório
-    addEscadaElevador(0, 26);     // Auditório / ADM (b1) - centro
-    addEscadaElevador(30, 26);    // Auditório / ADM (b1) - leste
+    document.getElementById('sel-andar').addEventListener('change', (e) => {{
+      irParaAndar(parseInt(e.target.value || '0', 10));
+    }});
 
     // =====================================================
     // CATÁLOGO OFICIAL — 24 SETORES COM GABARITO E ENCAIXE
@@ -1401,6 +1457,54 @@ def gerar_html_cena_3d(
         grupoBlocos.add(novoBloco);
         atualizarContador();
         mostrarFicha(tipoSelecionado, 1, false);
+      }}
+    }});
+
+    // =====================================================
+    // PICKING DE BLOCOS (funciona em Órbita, Rotas e Andar)
+    // =====================================================
+    let blocoDestacado = null;
+
+    function destacarBlocoPicking(grupoBloco) {{
+      if (blocoDestacado) {{
+        blocoDestacado.traverse((o) => {{
+          if (o.isMesh && o.material && o.material.emissive) {{
+            o.material.emissive.setHex(0x000000);
+          }}
+        }});
+      }}
+      blocoDestacado = grupoBloco;
+      if (blocoDestacado) {{
+        blocoDestacado.traverse((o) => {{
+          if (o.isMesh && o.material && o.material.emissive) {{
+            o.material.emissive.setHex(0x1f4b6e);
+          }}
+        }});
+      }}
+    }}
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {{
+      if (modoAtivo === 'montar' || e.button !== 0) return;
+
+      const rect = renderer.domElement.getBoundingClientRect();
+      mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(mouse, camera);
+
+      const hits = raycaster.intersectObjects(grupoBlocos.children, true);
+      if (hits.length > 0) {{
+        let obj = hits[0].object;
+        while (obj.parent && obj.parent !== grupoBlocos) obj = obj.parent;
+        const tipo = obj.userData.tipo;
+        const spec = CATALOGO_BLOCOS[tipo];
+        if (spec) {{
+          destacarBlocoPicking(obj);
+          fichaEl.style.display = 'block';
+          fichaEl.innerHTML =
+            `<strong>${{spec.num}} · ${{spec.nome}}</strong><br />` +
+            `Pavimentos: <strong>${{obj.userData.pavimentos}} / ${{spec.maxPav}}</strong><br />` +
+            `<span style="color:#8b949e">${{spec.desc}}</span>`;
+        }}
       }}
     }});
 
