@@ -1515,6 +1515,8 @@ def gerar_html_cena_3d(
       camera.updateProjectionMatrix();
       renderer.setSize(container.clientWidth, container.clientHeight);
     }});
+    const visitados = new Set();
+    const totalQuests = Object.keys(CATALOGO_BLOCOS).filter(k => CATALOGO_BLOCOS[k].sx !== null).length;
 function animate() {{
       requestAnimationFrame(animate);
       atualizarAtmosfera();
@@ -1577,6 +1579,20 @@ function animate() {{
           grupoEstudante.position.x += dx * vel;
           grupoEstudante.position.z += dz * vel;
           grupoEstudante.rotation.y = Math.atan2(dx, dz);
+          Object.entries(CATALOGO_BLOCOS).forEach(([chave, spec]) => {{
+            if (spec.sx === null || visitados.has(chave)) return;
+            const dist = Math.hypot(
+              grupoEstudante.position.x - (center.x + spec.sx),
+              grupoEstudante.position.z - (center.z + spec.sz)
+            );
+            if (dist < Math.max(spec.w, spec.d) * 0.55) {{
+              visitados.add(chave);
+              fichaEl.style.display = 'block';
+              fichaEl.innerHTML =
+                `🏆 <strong>Descoberto! (${{visitados.size}}/${{totalQuests}})</strong><br />` +
+                `${{spec.num}} · ${{spec.nome}}`;
+            }}
+          }});
 
           // ANIMAÇÃO DE ANDAR (pernas e braços balançando no PC e no celular)
           const tWalk = performance.now() * 0.012;
@@ -1592,22 +1608,6 @@ function animate() {{
           }});
           const visitados = new Set();
     const totalQuests = Object.keys(CATALOGO_BLOCOS).filter(k => CATALOGO_BLOCOS[k].sx !== null).length;
-
-    // Dentro do animate(), depois de mover o grupoEstudante:
-    Object.entries(CATALOGO_BLOCOS).forEach(([chave, spec]) => {{
-      if (spec.sx === null || visitados.has(chave)) return;
-      const dist = Math.hypot(
-        grupoEstudante.position.x - (center.x + spec.sx),
-        grupoEstudante.position.z - (center.z + spec.sz)
-      );
-      if (dist < Math.max(spec.w, spec.d) * 0.55) {{
-        visitados.add(chave);
-        fichaEl.style.display = 'block';
-        fichaEl.innerHTML =
-          `🏆 <strong>Descoberto! (${{visitados.size}}/${{totalQuests}})</strong><br />` +
-          `${{spec.num}} · ${{spec.nome}}`;
-      }}
-    }});          
         }}
 
         // CÂMERA
