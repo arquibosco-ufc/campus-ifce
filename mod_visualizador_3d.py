@@ -640,9 +640,10 @@ def gerar_html_cena_3d(
 
     function aplicarCortePredios(ativo, alturaY = 3.2) {{
       planoCorte.constant = alturaY;
-      grupoCampus.traverse((obj) => {{
+      grupoBlocos.traverse((obj) => {{
         if (obj.isMesh && obj.material) {{
           obj.material.clippingPlanes = ativo ? [planoCorte] : [];
+          obj.material.side = ativo ? THREE.DoubleSide : THREE.FrontSide;
           obj.material.needsUpdate = true;
         }}
       }});
@@ -1247,11 +1248,13 @@ def gerar_html_cena_3d(
 
     _btnOrbita.addEventListener('click', () => {{
       desativarPaineis();
+      aplicarCortePredios(false);
       btnRotas.classList.remove('ativo');
       btnMontar.classList.remove('ativo');
     }});
     _btnCriativo.addEventListener('click', () => {{
       desativarPaineis();
+      aplicarCortePredios(true, 3.2);
       btnRotas.classList.remove('ativo');
       btnMontar.classList.remove('ativo');
     }});
