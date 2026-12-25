@@ -1606,8 +1606,6 @@ function animate() {{
           ['pernaEsq', 'pernaDir', 'bracoEsq', 'bracoDir'].forEach((p) => {{
             if (grupoEstudante.userData[p]) grupoEstudante.userData[p].rotation.x *= 0.8;
           }});
-          const visitados = new Set();
-    const totalQuests = Object.keys(CATALOGO_BLOCOS).filter(k => CATALOGO_BLOCOS[k].sx !== null).length;
         }}
 
         // CÂMERA
