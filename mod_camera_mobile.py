@@ -19,12 +19,13 @@ def get_js_camera_mobile() -> str:
       const zonaJoy = document.createElement('div');
       zonaJoy.id = 'zona-joy-roblox';
       zonaJoy.style.cssText = `
+        pointer-events: auto;
         position: absolute;
         left: 0;
         bottom: 48px;
         width: 48%;
         height: 45%;
-        z-index: 950;
+        z-index: 99999;
         touch-action: none;
         display: none;
       `;
