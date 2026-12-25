@@ -8,12 +8,16 @@ import base64
 from pathlib import Path
 
 def _carregar_mapa_base64() -> str:
-    caminho = Path(__file__).parent / "mapa_campus.png"
-    if caminho.exists():
-        b64 = base64.b64encode(caminho.read_bytes()).decode("ascii")
-        return f"data:image/png;base64,{b64}"
+    possiveis = [
+        Path(__file__).parent / "mapa_campus.png",
+        Path("mapa_campus.png"),
+        Path.cwd() / "mapa_campus.png",
+    ]
+    for caminho in possiveis:
+        if caminho.exists():
+            b64 = base64.b64encode(caminho.read_bytes()).decode("ascii")
+            return f"data:image/png;base64,{b64}"
     return ""
-
 
 
 def gerar_html_cena_3d(
@@ -483,25 +487,36 @@ def gerar_html_cena_3d(
     scene.add(grupoBaseLimpa);
 
     const mapaDataUrl = "{mapa_data_url}";
-    const matTerreno = new THREE.MeshStandardMaterial({{
-      color: 0x26323a,
-      roughness: 0.98
+    console.log("Tamanho do mapa Base64:", mapaDataUrl.length);
+
+    const matTerreno = new THREE.MeshBasicMaterial({{
+      color: 0xffffff,
+      side: THREE.DoubleSide,
     }});
 
-    if (mapaDataUrl) {{
-      const texLoader = new THREE.TextureLoader();
-      const texMapa = texLoader.load(mapaDataUrl);
-      texMapa.colorSpace = THREE.SRGBColorSpace;
-      matTerreno.color.setHex(0xffffff); // Branco para não escurecer o mapa
-      matTerreno.map = texMapa;
+    if (mapaDataUrl && mapaDataUrl.length > 100) {{
+      const img = new Image();
+      img.onload = () => {{
+        const texMapa = new THREE.Texture(img);
+        texMapa.colorSpace = THREE.SRGBColorSpace;
+        texMapa.needsUpdate = true;
+        matTerreno.map = texMapa;
+        matTerreno.needsUpdate = true;
+        console.log("Mapa do campus carregado com sucesso!", img.width, "x", img.height);
+      }};
+      img.onerror = (err) => console.error("Erro ao carregar imagem Base64:", err);
+      img.src = mapaDataUrl;
+    }} else {{
+      console.warn("mapa_campus.png NÃO foi encontrado pelo Python! Usando cor sólida.");
+      matTerreno.color.setHex(0x26323a);
     }}
 
-    // Ajuste fino para casar o print com a escala dos blocos 3D
-    const MAPA_LARGURA = 220;  // Aumente/diminua até as ruas baterem com os blocos
-    const MAPA_ALTURA  = 220;  // Proporcional ao formato quadrado do mapa_campus.png
-    const MAPA_ROT_Y   = Math.PI; // Gire em Math.PI (180°) se as entradas ficarem invertidas
-    const MAPA_OFFSET_X = 0;   // Desloca para esquerda/direita
-    const MAPA_OFFSET_Z = 0;   // Desloca para norte/sul
+    // Ajuste fino de escala e posição
+    const MAPA_LARGURA  = 220;
+    const MAPA_ALTURA   = 220;
+    const MAPA_ROT_Y    = Math.PI; // Mude para 0 se ficar de cabeça para baixo
+    const MAPA_OFFSET_X = 0;
+    const MAPA_OFFSET_Z = 0;
 
     const baseTerreno = new THREE.Mesh(
       new THREE.PlaneGeometry(MAPA_LARGURA, MAPA_ALTURA),
