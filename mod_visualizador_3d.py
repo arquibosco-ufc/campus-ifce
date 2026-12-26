@@ -784,12 +784,15 @@ def gerar_html_cena_3d(
         if (custom) Object.assign(sala, custom);
       }});
     }});
+    
     let tipoSelecionado = 'b1';
     let rotacaoAtual = 0;
     const SNAP_GRID = 2;
     const SNAP_RAIO_ALVO = 10;
+    
     const grupoBlocos = new THREE.Group();
     const grupoAlvos = new THREE.Group();
+    
     scene.add(grupoAlvos);
     scene.add(grupoBlocos);
 
@@ -848,9 +851,6 @@ def gerar_html_cena_3d(
         }}
       }});
     }}
-```[cite: 1]
-
-Isso restaura `grupoBlocos` e todas as funções auxiliares que `montarCampusCompleto()`, `criarFantasma()` e os modos de câmera dependem[cite: 1, 3]. Salve, faça commit no GitHub e recarregue o app.
 
     function criarGeometriaBloco(tipo, pavimentos) {{
       const spec = CATALOGO_BLOCOS[tipo];
