@@ -691,9 +691,8 @@ def gerar_html_cena_3d(
       b20: {{ num: '20', nome: 'Química',                         w: 32, d: 6,  maxPav: 2, cor: 0x8ec441, sx: -32, sz: 0,   forma: 'padrao',        desc: 'Térreo + 1º andar superior' }},
       b21: {{ num: '21', nome: 'Refeitório',                      w: 14, d: 22, maxPav: 1, cor: 0xe6be57, sx: -22, sz: -22, forma: 'arco_alto',     desc: 'Térreo alto com cobertura em arco' }},
       b22: {{ num: '22', nome: 'Relações Empresariais',           w: 6,  d: 6,  maxPav: 2, cor: 0xbf4d4d, sx: 24,  sz: 3,   forma: 'padrao',        desc: 'Térreo + 1º andar superior' }},
-      b23: {{ num: '23', nome: 'Telemática / Biblioteca / Tur.',  w: 76, d: 8,  maxPav: 2, cor: 0xe6dbb5, sx: -10, sz: -6,  forma: 'padrao',        desc: 'Térreo + 1º andar superior', 
-      
-              b24: {{ num: '24', nome: 'Outros Blocos',                   w: 10, d: 10, maxPav: 1, cor: 0x6b4739, sx: -62, sz: -24, forma: 'padrao',        desc: 'Guaritas, depósitos, vestiários e garagem' }},
+      b23: {{ num: '23', nome: 'Telemática / Biblioteca / Tur.',  w: 76, d: 8,  maxPav: 2, cor: 0xe6dbb5, sx: -10, sz: -6,  forma: 'padrao',        desc: 'Térreo + 1º andar superior'}}, 
+      b24: {{ num: '24', nome: 'Outros Blocos',                   w: 10, d: 10, maxPav: 1, cor: 0x6b4739, sx: -62, sz: -24, forma: 'padrao',        desc: 'Guaritas, depósitos, vestiários e garagem' }},
       arvore: {{ num: '🌳', nome: 'Árvore',                       w: 2.5, d: 2.5, maxPav: 1, cor: 0x2f6b2f, sx: null, sz: null, forma: 'arvore', desc: 'Vegetação para arborizar o pátio' }},
     }};
 
@@ -1180,25 +1179,25 @@ def gerar_html_cena_3d(
     let visaoIsometrica = false;
     const btnVisao = document.getElementById('btn-visao');
 
-    btnVisao.addEventListener('click', () => {
+    btnVisao.addEventListener('click', () => {{
       visaoIsometrica = !visaoIsometrica;
-      if (visaoIsometrica) {
+      if (visaoIsometrica) {{
         btnVisao.innerHTML = '👁️ Perspectiva';
         btnVisao.style.background = '#2563eb';
         camera.position.set(grupoEstudante.position.x + 18, 16, grupoEstudante.position.z + 18);
         camera.lookAt(grupoEstudante.position);
         controls.target.copy(grupoEstudante.position);
-    
+
         // Ativa o corte apenas na visão isométrica
         aplicarCortePredios(true, (andarAtual + 1) * P_ANDAR + 0.25);
-      } else {
+      }} else {{
         btnVisao.innerHTML = '📐 Isométrica';
         btnVisao.style.background = '#0284c7';
-    
+
         // Desativa o corte na visão imersiva (de costas)
         aplicarCortePredios(false);
-      }
-    });
+      }}
+    }});
 
     // =====================================================
     // REDE DE ROTAS CAMINHÁVEIS (DIJKSTRA) + CUTSCENE
@@ -1788,14 +1787,6 @@ function animate() {{
         grupoEstudante.position.set(pos.x, pos.y, pos.z);
         grupoEstudante.rotation.y = Math.atan2(prox.x - pos.x, prox.z - pos.z);
 
-        // >>> COLE AQUI (com chaves duplas por causa do Python!) <<<
-          const ult = pontosRevelados[pontosRevelados.length - 1];
-          if (!ult || Math.hypot(grupoEstudante.position.x - ult.x, grupoEstudante.position.z - ult.z) > 3.5) {{
-            pontosRevelados.push({{ x: grupoEstudante.position.x, z: grupoEstudante.position.z }});
-          }}
-
-          Object.entries(CATALOGO_BLOCOS).forEach(([chave, spec]) => {{
-
         // Animação de pernas e braços durante o walkthrough
         const tWalk = performance.now() * 0.012;
         const swing = Math.sin(tWalk) * 0.65;
@@ -1840,6 +1831,13 @@ function animate() {{
           grupoEstudante.position.x += dx * vel;
           grupoEstudante.position.z += dz * vel;
           grupoEstudante.rotation.y = Math.atan2(dx, dz);
+
+          // Revela a névoa do mapa tático conforme o jogador anda
+          const ult = pontosRevelados[pontosRevelados.length - 1];
+          if (!ult || Math.hypot(grupoEstudante.position.x - ult.x, grupoEstudante.position.z - ult.z) > 3.5) {{
+            pontosRevelados.push({{ x: grupoEstudante.position.x, z: grupoEstudante.position.z }});
+          }}
+
           Object.entries(CATALOGO_BLOCOS).forEach(([chave, spec]) => {{
             if (spec.sx === null || visitados.has(chave)) return;
             const dist = Math.hypot(
