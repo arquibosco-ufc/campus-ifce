@@ -783,6 +783,10 @@ def gerar_html_cena_3d(
         if (custom) Object.assign(sala, custom);
       }});
     }});
+    let tipoSelecionado = 'b1';
+    let rotacaoAtual = 0;
+    const SNAP_GRID = 2;
+    const SNAP_RAIO_ALVO = 10;
 
     function criarGeometriaBloco(tipo, pavimentos) {{
       const spec = CATALOGO_BLOCOS[tipo];
