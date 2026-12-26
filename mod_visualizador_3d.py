@@ -3,6 +3,8 @@ from typing import Dict, List, Any
 from mod_modo_criativo import gerar_js_modo_criativo
 from mod_atmosfera import gerar_js_atmosfera
 from mod_camera_mobile import get_js_camera_mobile
+from mod_mapa_tatico import gerar_js_mapa_tatico
+from mod_salas_dados import NOMES_SALAS
 
 import base64
 from pathlib import Path
@@ -39,6 +41,8 @@ def gerar_html_cena_3d(
     )
     mostrar_paredes_js = "true" if mostrar_paredes_base else "false"
     mapa_data_url = _carregar_mapa_base64()
+    js_mapa_tatico = gerar_js_mapa_tatico()
+    nomes_salas_json = json.dumps(NOMES_SALAS, ensure_ascii=False)
 
     return f"""<!DOCTYPE html>
 <html lang="pt-BR">
@@ -767,17 +771,9 @@ def gerar_html_cena_3d(
 
               
     // =====================================================
-    // APROPRIAÇÃO DE NOMES (Sobrescreve só o que você já sabe)
+    // APROPRIAÇÃO DE NOMES (vem direto do Python!)
     // =====================================================
-    const NOMES_SALAS = {{
-      b23: {{
-        'T-01': {{ nome: 'Biblioteca Central', acao: 'ler', desc: 'Acervo e mesas de estudo' }},
-        'S1-04': {{ nome: 'Lab. de Telemática', acao: 'estudar', desc: 'Computadores e redes' }},
-      }},
-      b21: {{
-        'T-01': {{ nome: 'Refeitório', acao: 'comer', desc: 'Almoço e lanche' }},
-      }},
-    }};
+    const NOMES_SALAS = {nomes_salas_json};
 
     Object.entries(NOMES_SALAS).forEach(([blocoId, mapaSalas]) => {{
       const bloco = CATALOGO_BLOCOS[blocoId];
@@ -786,73 +782,7 @@ def gerar_html_cena_3d(
         const custom = mapaSalas[sala.codigo];
         if (custom) Object.assign(sala, custom);
       }});
-    }});          
-
-    let tipoSelecionado = 'b1';
-    let rotacaoAtual = 0;
-    const SNAP_GRID = 2;
-    const SNAP_RAIO_ALVO = 10;
-
-    const grupoBlocos = new THREE.Group();
-    const grupoAlvos = new THREE.Group();
-    scene.add(grupoAlvos);
-    scene.add(grupoBlocos);
-
-    const planoChao = new THREE.Mesh(
-      new THREE.PlaneGeometry(1000, 1000),
-      new THREE.MeshBasicMaterial({{ visible: false }})
-    );
-    planoChao.rotation.x = -Math.PI / 2;
-    scene.add(planoChao);
-
-    const raycaster = new THREE.Raycaster();
-    const mouse = new THREE.Vector2();
-
-    const mapaAlvos = {{}};
-    Object.entries(CATALOGO_BLOCOS).forEach(([chave, spec]) => {{
-      if (spec.sx === null || spec.sz === null) return;
-      const g = new THREE.PlaneGeometry(spec.w, spec.d);
-      const m = new THREE.MeshBasicMaterial({{
-        color: spec.cor,
-        transparent: true,
-        opacity: 0.14,
-        side: THREE.DoubleSide,
-      }});
-      const alvo = new THREE.Mesh(g, m);
-      alvo.rotation.x = -Math.PI / 2;
-      alvo.position.set(center.x + spec.sx, 0.05, center.z + spec.sz);
-
-      const borda = new THREE.LineSegments(
-        new THREE.EdgesGeometry(new THREE.BoxGeometry(spec.w, 0.1, spec.d)),
-        new THREE.LineBasicMaterial({{ color: spec.cor, transparent: true, opacity: 0.55 }})
-      );
-      borda.position.set(center.x + spec.sx, 0.08, center.z + spec.sz);
-
-      grupoAlvos.add(alvo, borda);
-      mapaAlvos[chave] = {{ alvo, borda }};
     }});
-    grupoAlvos.visible = false;
-
-    function destacarAlvoSelecionado() {{
-      Object.entries(mapaAlvos).forEach(([chave, obj]) => {{
-        const ativo = chave === tipoSelecionado;
-        obj.alvo.material.opacity = ativo ? 0.42 : 0.12;
-        obj.alvo.material.color.setHex(ativo ? 0x3fb950 : CATALOGO_BLOCOS[chave].cor);
-        obj.borda.material.opacity = ativo ? 1.0 : 0.45;
-        obj.borda.material.color.setHex(ativo ? 0x3fb950 : CATALOGO_BLOCOS[chave].cor);
-      }});
-    }}
-
-    function aplicarCortePredios(ativo, alturaY = 3.2) {{
-      planoCorte.constant = alturaY;
-      grupoBlocos.traverse((obj) => {{
-        if (obj.isMesh && obj.material) {{
-          obj.material.clippingPlanes = ativo ? [planoCorte] : [];
-          obj.material.side = ativo ? THREE.DoubleSide : THREE.FrontSide;
-          obj.material.needsUpdate = true;
-        }}
-      }});
-    }}
 
     function criarGeometriaBloco(tipo, pavimentos) {{
       const spec = CATALOGO_BLOCOS[tipo];
@@ -1651,84 +1581,7 @@ def gerar_html_cena_3d(
     }}, {{ passive: true }});
     renderer.domElement.addEventListener('touchend', () => {{ distanciaPincaAnterior = null; }});
 
-    // =====================================================
-    // MAPA TÁTICO COM NÉVOA DE GUERRA + WAYPOINT
-    // =====================================================
-    const modalMapa = document.getElementById('modal-mapa-ac');
-    const canvasMapa = document.getElementById('canvas-mapa-ac');
-    const ctxMapa = canvasMapa.getContext('2d');
-    const pontosRevelados = [];
-    let waypointAtivo = null;
-
-    function mundoParaMapa(wx, wz) {{
-      const s = 3.0; // escala
-      return {{
-        x: canvasMapa.width / 2 + (wx - center.x) * s,
-        y: canvasMapa.height / 2 + (wz - center.z) * s
-      }};
-    }}
-
-    function desenharMapaAC() {{
-      ctxMapa.fillStyle = '#0d1117';
-      ctxMapa.fillRect(0, 0, canvasMapa.width, canvasMapa.height);
-
-      // Névoa: áreas já visitadas ficam mais claras
-      pontosRevelados.forEach((p) => {{
-        const mp = mundoParaMapa(p.x, p.z);
-        ctxMapa.fillStyle = 'rgba(56, 189, 248, 0.08)';
-        ctxMapa.beginPath(); ctxMapa.arc(mp.x, mp.y, 42, 0, Math.PI * 2); ctxMapa.fill();
-      }});
-
-      // Blocos descobertos
-      Object.entries(CATALOGO_BLOCOS).forEach(([chave, spec]) => {{
-        if (spec.sx === null || !visitados.has(chave)) return;
-        const p = mundoParaMapa(center.x + spec.sx, center.z + spec.sz);
-        ctxMapa.fillStyle = '#' + spec.cor.toString(16).padStart(6, '0');
-        ctxMapa.fillRect(p.x - 10, p.y - 6, 20, 12);
-        ctxMapa.fillStyle = '#fff';
-        ctxMapa.font = '10px sans-serif';
-        ctxMapa.fillText(spec.num, p.x - 4, p.y + 4);
-      }});
-
-      // Waypoint marcado pelo jogador
-      if (waypointAtivo) {{
-        const wp = mundoParaMapa(waypointAtivo.x, waypointAtivo.z);
-        const jp = mundoParaMapa(grupoEstudante.position.x, grupoEstudante.position.z);
-        ctxMapa.strokeStyle = '#f0b429';
-        ctxMapa.setLineDash([5, 5]);
-        ctxMapa.beginPath(); ctxMapa.moveTo(jp.x, jp.y); ctxMapa.lineTo(wp.x, wp.y); ctxMapa.stroke();
-        ctxMapa.setLineDash([]);
-        ctxMapa.fillStyle = '#f0b429';
-        ctxMapa.beginPath(); ctxMapa.arc(wp.x, wp.y, 6, 0, Math.PI * 2); ctxMapa.fill();
-      }}
-
-      // Jogador
-      const jp = mundoParaMapa(grupoEstudante.position.x, grupoEstudante.position.z);
-      ctxMapa.fillStyle = '#3fb950';
-      ctxMapa.beginPath(); ctxMapa.arc(jp.x, jp.y, 5, 0, Math.PI * 2); ctxMapa.fill();
-    }}
-
-    const alternarMapaAC = () => {{
-      const abrindo = modalMapa.style.display !== 'flex';
-      modalMapa.style.display = abrindo ? 'flex' : 'none';
-      if (abrindo) desenharMapaAC();
-    }};
-    document.getElementById('btn-mapa-ac').addEventListener('click', alternarMapaAC);
-    window.addEventListener('keydown', (e) => {{
-      if (e.key.toLowerCase() === 'm') alternarMapaAC();
-      if (e.key === 'Escape') modalMapa.style.display = 'none';
-    }});
-
-    canvasMapa.addEventListener('click', (e) => {{
-      const rect = canvasMapa.getBoundingClientRect();
-      const mx = e.clientX - rect.left;
-      const my = e.clientY - rect.top;
-      waypointAtivo = {{
-        x: center.x + (mx - canvasMapa.width / 2) / 3.0,
-        z: center.z + (my - canvasMapa.height / 2) / 3.0
-      }};
-      desenharMapaAC();
-    }});
+    {js_mapa_tatico}
 
     // =====================================================
     // AÇÕES DO PERSONAGEM + INTERAÇÃO DE SEGURAR (HOLD F)
