@@ -338,16 +338,27 @@ def gerar_html_cena_3d(
       <span>📱</span> <strong>TELA CHEIA</strong>
     </button>
 
-    <!-- Controles de modo (apenas UM bloco) -->
-    <div id="controles-modo">
-      <button id="btn-orbita" class="ativo">Órbita</button>
-      <button id="btn-montar">Montar</button>
-      <button id="btn-rotas">Rotas &amp; Cutscene</button>
-      <button id="btn-criativo">Andar (WASD)</button>
-      <button id="btn-visao" style="background: #0284c7; border-color: #38bdf8;">
-        📐 Isométrica
-      </button>
-    </div>
+   <!-- Controles de modo (apenas UM bloco) -->
+<div id="controles-modo">
+  <button id="btn-orbita" class="ativo">Órbita</button>
+  <button id="btn-montar">Montar</button>
+  <button id="btn-rotas">Rotas &amp; Cutscene</button>
+  <button id="btn-criativo">Andar (WASD)</button>
+  <button id="btn-visao" style="background: #0284c7; border-color: #38bdf8;">
+    📐 Isométrica
+  </button>
+  <button id="btn-mapa-ac" style="background:#1f2937; color:#fff; border:1px solid #3fb950;">
+    🗺️ MAPA (M)
+  </button>
+</div>
+
+<!-- Modal do Mapa fora de #controles-modo -->
+<div id="modal-mapa-ac" style="display:none; position:fixed; inset:0; background:rgba(10,14,20,0.92); z-index:10000; align-items:center; justify-content:center; flex-direction:column;">
+  <canvas id="canvas-mapa-ac" width="420" height="420" style="border:2px solid #38bdf8; border-radius:12px; background:#0d1117; cursor:crosshair;"></canvas>
+  <div style="color:#e6edf3; font-size:12px; margin-top:10px;">
+    Clique no mapa para marcar um destino (Waypoint) · Pressione <strong>M</strong> ou <strong>Esc</strong> para fechar
+  </div>
+</div>
 
     <div id="painel-rotas">
       <strong>🗺️ Navegação Interna (Estilo Maps)</strong>
@@ -680,10 +691,103 @@ def gerar_html_cena_3d(
       b20: {{ num: '20', nome: 'Química',                         w: 32, d: 6,  maxPav: 2, cor: 0x8ec441, sx: -32, sz: 0,   forma: 'padrao',        desc: 'Térreo + 1º andar superior' }},
       b21: {{ num: '21', nome: 'Refeitório',                      w: 14, d: 22, maxPav: 1, cor: 0xe6be57, sx: -22, sz: -22, forma: 'arco_alto',     desc: 'Térreo alto com cobertura em arco' }},
       b22: {{ num: '22', nome: 'Relações Empresariais',           w: 6,  d: 6,  maxPav: 2, cor: 0xbf4d4d, sx: 24,  sz: 3,   forma: 'padrao',        desc: 'Térreo + 1º andar superior' }},
-      b23: {{ num: '23', nome: 'Telemática / Biblioteca / Tur.',  w: 76, d: 8,  maxPav: 2, cor: 0xe6dbb5, sx: -10, sz: -6,  forma: 'padrao',        desc: 'Térreo + 1º andar superior' }},
-      b24: {{ num: '24', nome: 'Outros Blocos',                   w: 10, d: 10, maxPav: 1, cor: 0x6b4739, sx: -62, sz: -24, forma: 'padrao',        desc: 'Guaritas, depósitos, vestiários e garagem' }},
+      b23: {{ num: '23', nome: 'Telemática / Biblioteca / Tur.',  w: 76, d: 8,  maxPav: 2, cor: 0xe6dbb5, sx: -10, sz: -6,  forma: 'padrao',        desc: 'Térreo + 1º andar superior', 
+      
+              b24: {{ num: '24', nome: 'Outros Blocos',                   w: 10, d: 10, maxPav: 1, cor: 0x6b4739, sx: -62, sz: -24, forma: 'padrao',        desc: 'Guaritas, depósitos, vestiários e garagem' }},
       arvore: {{ num: '🌳', nome: 'Árvore',                       w: 2.5, d: 2.5, maxPav: 1, cor: 0x2f6b2f, sx: null, sz: null, forma: 'arvore', desc: 'Vegetação para arborizar o pátio' }},
     }};
+
+    // =====================================================
+    // FATIADOR AUTOMÁTICO DE SALAS (aprox. 6m x 7m)
+    // =====================================================
+    function fatiarBlocoEmSalas(spec) {{
+      if (spec.forma === 'arvore' || spec.forma === 'piscina') return [];
+
+      // Escolhe a menor dimensão como a "largura fixa" da fatia (entre 6 e 7m)
+      // e divide a maior dimensão em N fatias próximas de 7m
+      const menorEhD = spec.d <= spec.w;
+      const comprimentoMaior = menorEhD ? spec.w : spec.d;
+      const larguraMenor = menorEhD ? spec.d : spec.w;
+
+      // Calcula quantas fatias cabem na maior dimensão (alvo ~7m, mínimo 1)
+      const alvoFatia = 7.0;
+      const nFatias = Math.max(1, Math.round(comprimentoMaior / alvoFatia));
+      const tamFatia = comprimentoMaior / nFatias;
+
+      const salasGeradas = [];
+      for (let andar = 0; andar < spec.maxPav; andar++) {{
+        for (let i = 0; i < nFatias; i++) {{
+          // Centro da fatia relativo ao centro do bloco
+          const offsetMaior = -comprimentoMaior / 2 + tamFatia * (i + 0.5);
+          const ox = menorEhD ? offsetMaior : 0;
+          const oz = menorEhD ? 0 : offsetMaior;
+          const sw = menorEhD ? tamFatia : larguraMenor;
+          const sd = menorEhD ? larguraMenor : tamFatia;
+
+          const prefixo = andar === 0 ? 'T' : `S${{andar}}`;
+          const numSala = String(i + 1).padStart(2, '0');
+
+          salasGeradas.push({{
+            codigo: `${{prefixo}}-${{numSala}}`,
+            andar,
+            nome: `Sala ${{prefixo}}-${{numSala}}`,
+            acao: 'explorar',
+            desc: `${{sw.toFixed(1)}}m × ${{sd.toFixed(1)}}m`,
+            // Dimensões e posição local dentro do bloco (pronto para renderizar 3D ou no mapa)
+            ox: Number(ox.toFixed(2)),
+            oz: Number(oz.toFixed(2)),
+            w: Number(sw.toFixed(2)),
+            d: Number(sd.toFixed(2)),
+          }});
+        }}
+      }}
+      return salasGeradas;
+    }}
+
+    // Aplica o fatiamento em todos os blocos que ainda não têm `salas` definidas manualmente
+    Object.values(CATALOGO_BLOCOS).forEach((spec) => {{
+      if (!spec.salas || spec.salas.length === 0) {{
+        spec.salas = fatiarBlocoEmSalas(spec);
+      }}
+    }});
+
+    // Log para você analisar os resultados no Console do navegador (F12)
+    console.table(
+      Object.entries(CATALOGO_BLOCOS)
+        .filter(([, s]) => s.forma !== 'arvore' && s.forma !== 'piscina')
+        .map(([chave, s]) => ({{
+          bloco: chave,
+          nome: s.nome,
+          dimensao: `${{s.w}}×${{s.d}}m`,
+          andares: s.maxPav,
+          salasPorAndar: Math.round(s.salas.length / s.maxPav),
+          totalSalas: s.salas.length,
+          exemploSala: s.salas[0] ? `${{s.salas[0].w}}×${{s.salas[0].d}}m` : '-'
+        }}))
+    );
+
+              
+    // =====================================================
+    // APROPRIAÇÃO DE NOMES (Sobrescreve só o que você já sabe)
+    // =====================================================
+    const NOMES_SALAS = {{
+      b23: {{
+        'T-01': {{ nome: 'Biblioteca Central', acao: 'ler', desc: 'Acervo e mesas de estudo' }},
+        'S1-04': {{ nome: 'Lab. de Telemática', acao: 'estudar', desc: 'Computadores e redes' }},
+      }},
+      b21: {{
+        'T-01': {{ nome: 'Refeitório', acao: 'comer', desc: 'Almoço e lanche' }},
+      }},
+    }};
+
+    Object.entries(NOMES_SALAS).forEach(([blocoId, mapaSalas]) => {{
+      const bloco = CATALOGO_BLOCOS[blocoId];
+      if (!bloco || !bloco.salas) return;
+      bloco.salas.forEach((sala) => {{
+        const custom = mapaSalas[sala.codigo];
+        if (custom) Object.assign(sala, custom);
+      }});
+    }});          
 
     let tipoSelecionado = 'b1';
     let rotacaoAtual = 0;
@@ -1076,19 +1180,25 @@ def gerar_html_cena_3d(
     let visaoIsometrica = false;
     const btnVisao = document.getElementById('btn-visao');
 
-    btnVisao.addEventListener('click', () => {{
+    btnVisao.addEventListener('click', () => {
       visaoIsometrica = !visaoIsometrica;
-      if (visaoIsometrica) {{
+      if (visaoIsometrica) {
         btnVisao.innerHTML = '👁️ Perspectiva';
         btnVisao.style.background = '#2563eb';
         camera.position.set(grupoEstudante.position.x + 18, 16, grupoEstudante.position.z + 18);
         camera.lookAt(grupoEstudante.position);
         controls.target.copy(grupoEstudante.position);
-      }} else {{
+    
+        // Ativa o corte apenas na visão isométrica
+        aplicarCortePredios(true, (andarAtual + 1) * P_ANDAR + 0.25);
+      } else {
         btnVisao.innerHTML = '📐 Isométrica';
         btnVisao.style.background = '#0284c7';
-      }}
-    }});
+    
+        // Desativa o corte na visão imersiva (de costas)
+        aplicarCortePredios(false);
+      }
+    });
 
     // =====================================================
     // REDE DE ROTAS CAMINHÁVEIS (DIJKSTRA) + CUTSCENE
@@ -1513,6 +1623,153 @@ def gerar_html_cena_3d(
     }});
     const visitados = new Set();
     const totalQuests = Object.keys(CATALOGO_BLOCOS).filter(k => CATALOGO_BLOCOS[k].sx !== null).length;
+
+    // =====================================================
+    // CÂMERA IMERSIVA (AC) + ZOOM (SCROLL E PINÇA)
+    // =====================================================
+    let distCameraImersiva = 7.5;
+    let distanciaPincaAnterior = null;
+
+    // Scroll no PC
+    renderer.domElement.addEventListener('wheel', (e) => {{
+      if (modoAtivo === 'criativo') {{
+        e.preventDefault();
+        distCameraImersiva = Math.max(3.5, Math.min(22, distCameraImersiva + e.deltaY * 0.01));
+      }}
+    }}, {{ passive: false }});
+
+    // Pinça (2 dedos) no Celular
+    renderer.domElement.addEventListener('touchmove', (e) => {{
+      if (modoAtivo === 'criativo' && e.touches.length === 2) {{
+        const dx = e.touches[0].clientX - e.touches[1].clientX;
+        const dy = e.touches[0].clientY - e.touches[1].clientY;
+        const d = Math.hypot(dx, dy);
+        if (distanciaPincaAnterior !== null) {{
+          distCameraImersiva = Math.max(3.5, Math.min(22, distCameraImersiva + (distanciaPincaAnterior - d) * 0.04));
+        }}
+        distanciaPincaAnterior = d;
+      }}
+    }}, {{ passive: true }});
+    renderer.domElement.addEventListener('touchend', () => {{ distanciaPincaAnterior = null; }});
+
+    // =====================================================
+    // MAPA TÁTICO COM NÉVOA DE GUERRA + WAYPOINT
+    // =====================================================
+    const modalMapa = document.getElementById('modal-mapa-ac');
+    const canvasMapa = document.getElementById('canvas-mapa-ac');
+    const ctxMapa = canvasMapa.getContext('2d');
+    const pontosRevelados = [];
+    let waypointAtivo = null;
+
+    function mundoParaMapa(wx, wz) {{
+      const s = 3.0; // escala
+      return {{
+        x: canvasMapa.width / 2 + (wx - center.x) * s,
+        y: canvasMapa.height / 2 + (wz - center.z) * s
+      }};
+    }}
+
+    function desenharMapaAC() {{
+      ctxMapa.fillStyle = '#0d1117';
+      ctxMapa.fillRect(0, 0, canvasMapa.width, canvasMapa.height);
+
+      // Névoa: áreas já visitadas ficam mais claras
+      pontosRevelados.forEach((p) => {{
+        const mp = mundoParaMapa(p.x, p.z);
+        ctxMapa.fillStyle = 'rgba(56, 189, 248, 0.08)';
+        ctxMapa.beginPath(); ctxMapa.arc(mp.x, mp.y, 42, 0, Math.PI * 2); ctxMapa.fill();
+      }});
+
+      // Blocos descobertos
+      Object.entries(CATALOGO_BLOCOS).forEach(([chave, spec]) => {{
+        if (spec.sx === null || !visitados.has(chave)) return;
+        const p = mundoParaMapa(center.x + spec.sx, center.z + spec.sz);
+        ctxMapa.fillStyle = '#' + spec.cor.toString(16).padStart(6, '0');
+        ctxMapa.fillRect(p.x - 10, p.y - 6, 20, 12);
+        ctxMapa.fillStyle = '#fff';
+        ctxMapa.font = '10px sans-serif';
+        ctxMapa.fillText(spec.num, p.x - 4, p.y + 4);
+      }});
+
+      // Waypoint marcado pelo jogador
+      if (waypointAtivo) {{
+        const wp = mundoParaMapa(waypointAtivo.x, waypointAtivo.z);
+        const jp = mundoParaMapa(grupoEstudante.position.x, grupoEstudante.position.z);
+        ctxMapa.strokeStyle = '#f0b429';
+        ctxMapa.setLineDash([5, 5]);
+        ctxMapa.beginPath(); ctxMapa.moveTo(jp.x, jp.y); ctxMapa.lineTo(wp.x, wp.y); ctxMapa.stroke();
+        ctxMapa.setLineDash([]);
+        ctxMapa.fillStyle = '#f0b429';
+        ctxMapa.beginPath(); ctxMapa.arc(wp.x, wp.y, 6, 0, Math.PI * 2); ctxMapa.fill();
+      }}
+
+      // Jogador
+      const jp = mundoParaMapa(grupoEstudante.position.x, grupoEstudante.position.z);
+      ctxMapa.fillStyle = '#3fb950';
+      ctxMapa.beginPath(); ctxMapa.arc(jp.x, jp.y, 5, 0, Math.PI * 2); ctxMapa.fill();
+    }}
+
+    const alternarMapaAC = () => {{
+      const abrindo = modalMapa.style.display !== 'flex';
+      modalMapa.style.display = abrindo ? 'flex' : 'none';
+      if (abrindo) desenharMapaAC();
+    }};
+    document.getElementById('btn-mapa-ac').addEventListener('click', alternarMapaAC);
+    window.addEventListener('keydown', (e) => {{
+      if (e.key.toLowerCase() === 'm') alternarMapaAC();
+      if (e.key === 'Escape') modalMapa.style.display = 'none';
+    }});
+
+    canvasMapa.addEventListener('click', (e) => {{
+      const rect = canvasMapa.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      waypointAtivo = {{
+        x: center.x + (mx - canvasMapa.width / 2) / 3.0,
+        z: center.z + (my - canvasMapa.height / 2) / 3.0
+      }};
+      desenharMapaAC();
+    }});
+
+    // =====================================================
+    // AÇÕES DO PERSONAGEM + INTERAÇÃO DE SEGURAR (HOLD F)
+    // =====================================================
+    let acaoAtual = 'normal'; // 'pular', 'agachar', 'dancar', 'estudar', 'ler', 'comer', 'celular', 'assistir'
+    let velY = 0;
+    let progressoInspecao = 0;
+    let segurandoInspecao = false;
+
+    const ACOES_POR_BLOCO = {{
+      b21: 'comer',     // Refeitório
+      b16: 'comer',     // Mini Refeitório
+      b23: 'ler',       // Biblioteca / Telemática
+      b2:  'estudar',   // Pesquisa
+      b1:  'assistir',  // Auditório
+      b4:  'assistir',  // Teatro
+      b18: 'celular',   // Piscina
+      b10: 'dancar',    // Ginásio
+    }};
+
+    window.addEventListener('keydown', (e) => {{
+      if (modoAtivo !== 'criativo') return;
+      const k = e.key.toLowerCase();
+      if (k === ' ' && grupoEstudante.position.y <= andarAtual * P_ANDAR + 0.05) velY = 0.24;
+      if (k === 'c') acaoAtual = (acaoAtual === 'agachar') ? 'normal' : 'agachar';
+      if (k === 'f') segurandoInspecao = true;
+      if (k === '1') acaoAtual = 'dancar';
+      if (k === '2') acaoAtual = 'estudar';
+      if (k === '3') acaoAtual = 'ler';
+      if (k === '4') acaoAtual = 'comer';
+      if (k === '5') acaoAtual = 'celular';
+      if (k === '6') acaoAtual = 'assistir';
+    }});
+    window.addEventListener('keyup', (e) => {{
+      if (e.key.toLowerCase() === 'f') {{ segurandoInspecao = false; progressoInspecao = 0; }}
+    }});
+
+
+
+
 function animate() {{
       requestAnimationFrame(animate);
       atualizarAtmosfera();
@@ -1530,6 +1787,14 @@ function animate() {{
         grupoEstudante.visible = true;
         grupoEstudante.position.set(pos.x, pos.y, pos.z);
         grupoEstudante.rotation.y = Math.atan2(prox.x - pos.x, prox.z - pos.z);
+
+        // >>> COLE AQUI (com chaves duplas por causa do Python!) <<<
+          const ult = pontosRevelados[pontosRevelados.length - 1];
+          if (!ult || Math.hypot(grupoEstudante.position.x - ult.x, grupoEstudante.position.z - ult.z) > 3.5) {{
+            pontosRevelados.push({{ x: grupoEstudante.position.x, z: grupoEstudante.position.z }});
+          }}
+
+          Object.entries(CATALOGO_BLOCOS).forEach(([chave, spec]) => {{
 
         // Animação de pernas e braços durante o walkthrough
         const tWalk = performance.now() * 0.012;
@@ -1606,26 +1871,28 @@ function animate() {{
 
         // CÂMERA
         if (visaoIsometrica) {{
+          if (camera.fov !== 55) {{ camera.fov = 55; camera.updateProjectionMatrix(); }}
           camera.position.set(
-            grupoEstudante.position.x + 12,
-            13,
-            grupoEstudante.position.z + 12
+            grupoEstudante.position.x + distCameraImersiva * 1.4,
+            distCameraImersiva * 1.5,
+            grupoEstudante.position.z + distCameraImersiva * 1.4
           );
           camera.lookAt(grupoEstudante.position.x, grupoEstudante.position.y + 1.2, grupoEstudante.position.z);
         }} else {{
-          const dist = 6.5;   // Antes era 12 — agora fica colado nas costas estilo Roblox
-          const camX = grupoEstudante.position.x + Math.sin(yawCamera) * Math.cos(pitchCamera) * dist;
-          const camY = grupoEstudante.position.y + 1.8 + Math.sin(pitchCamera) * dist;
-          const camZ = grupoEstudante.position.z + Math.cos(yawCamera) * Math.cos(pitchCamera) * dist;
-          camera.position.set(camX, camY, camZ);
-          camera.lookAt(grupoEstudante.position.x, grupoEstudante.position.y + 1.4, grupoEstudante.position.z);
-        }}
-      }} else {{
-        // Fora do modo Andar: devolve o controle para o OrbitControls (exceto durante cutscene)
-        grupoEstudante.visible = visaoIsometrica || emWalkthrough;
-        if (!emWalkthrough) {{
-          controls.enabled = true;
-          controls.update();
+          if (camera.fov !== 70) {{ camera.fov = 70; camera.updateProjectionMatrix(); }}
+          const ombroX = Math.cos(yawCamera) * 0.8; // Leve deslocamento de ombro (AC)
+          const ombroZ = -Math.sin(yawCamera) * 0.8;
+          const alvoPos = new THREE.Vector3(
+            grupoEstudante.position.x + ombroX + Math.sin(yawCamera) * Math.cos(pitchCamera) * distCameraImersiva,
+            grupoEstudante.position.y + 2.0 + Math.sin(pitchCamera) * distCameraImersiva,
+            grupoEstudante.position.z + ombroZ + Math.cos(yawCamera) * Math.cos(pitchCamera) * distCameraImersiva
+          );
+          camera.position.lerp(alvoPos, 0.14); // Movimento cinematográfico suave
+          camera.lookAt(
+            grupoEstudante.position.x + ombroX,
+            grupoEstudante.position.y + 1.55,
+            grupoEstudante.position.z + ombroZ
+          );
         }}
       }}
 
