@@ -787,6 +787,69 @@ def gerar_html_cena_3d(
     let rotacaoAtual = 0;
     const SNAP_GRID = 2;
     const SNAP_RAIO_ALVO = 10;
+    const grupoBlocos = new THREE.Group();
+    const grupoAlvos = new THREE.Group();
+    scene.add(grupoAlvos);
+    scene.add(grupoBlocos);
+
+    const planoChao = new THREE.Mesh(
+      new THREE.PlaneGeometry(1000, 1000),
+      new THREE.MeshBasicMaterial({{ visible: false }})
+    );
+    planoChao.rotation.x = -Math.PI / 2;
+    scene.add(planoChao);
+
+    const raycaster = new THREE.Raycaster();
+    const mouse = new THREE.Vector2();
+
+    const mapaAlvos = {{}};
+    Object.entries(CATALOGO_BLOCOS).forEach(([chave, spec]) => {{
+      if (spec.sx === null || spec.sz === null) return;
+      const g = new THREE.PlaneGeometry(spec.w, spec.d);
+      const m = new THREE.MeshBasicMaterial({{
+        color: spec.cor,
+        transparent: true,
+        opacity: 0.14,
+        side: THREE.DoubleSide,
+      }});
+      const alvo = new THREE.Mesh(g, m);
+      alvo.rotation.x = -Math.PI / 2;
+      alvo.position.set(center.x + spec.sx, 0.05, center.z + spec.sz);
+
+      const borda = new THREE.LineSegments(
+        new THREE.EdgesGeometry(new THREE.BoxGeometry(spec.w, 0.1, spec.d)),
+        new THREE.LineBasicMaterial({{ color: spec.cor, transparent: true, opacity: 0.55 }})
+      );
+      borda.position.set(center.x + spec.sx, 0.08, center.z + spec.sz);
+
+      grupoAlvos.add(alvo, borda);
+      mapaAlvos[chave] = {{ alvo, borda }};
+    }});
+    grupoAlvos.visible = false;
+
+    function destacarAlvoSelecionado() {{
+      Object.entries(mapaAlvos).forEach(([chave, obj]) => {{
+        const ativo = chave === tipoSelecionado;
+        obj.alvo.material.opacity = ativo ? 0.42 : 0.12;
+        obj.alvo.material.color.setHex(ativo ? 0x3fb950 : CATALOGO_BLOCOS[chave].cor);
+        obj.borda.material.opacity = ativo ? 1.0 : 0.45;
+        obj.borda.material.color.setHex(ativo ? 0x3fb950 : CATALOGO_BLOCOS[chave].cor);
+      }});
+    }}
+
+    function aplicarCortePredios(ativo, alturaY = 3.2) {{
+      planoCorte.constant = alturaY;
+      grupoBlocos.traverse((obj) => {{
+        if (obj.isMesh && obj.material) {{
+          obj.material.clippingPlanes = ativo ? [planoCorte] : [];
+          obj.material.side = ativo ? THREE.DoubleSide : THREE.FrontSide;
+          obj.material.needsUpdate = true;
+        }}
+      }});
+    }}
+```[cite: 1]
+
+Isso restaura `grupoBlocos` e todas as funções auxiliares que `montarCampusCompleto()`, `criarFantasma()` e os modos de câmera dependem[cite: 1, 3]. Salve, faça commit no GitHub e recarregue o app.
 
     function criarGeometriaBloco(tipo, pavimentos) {{
       const spec = CATALOGO_BLOCOS[tipo];
