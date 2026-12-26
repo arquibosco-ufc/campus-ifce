@@ -47,6 +47,7 @@ def gerar_html_cena_3d(
     return f"""<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
+  <link rel="icon" href="data:," />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <style>
@@ -1392,6 +1393,11 @@ Isso restaura `grupoBlocos` e todas as funções auxiliares que `montarCampusCom
     }}
 
     document.getElementById('btn-tracar-rota').addEventListener('click', tracarRotaAtual);
+    document.getElementById('sel-andar').addEventListener('change', (e) => {{
+      const andar = parseInt(e.target.value || '0', 10);
+      irParaAndar(andar);
+      tracarRotaAtual();
+    }});
 
     document.getElementById('btn-walkthrough').addEventListener('click', () => {{
       if (!curvaWalk) tracarRotaAtual();
@@ -1700,12 +1706,20 @@ function animate() {{
       }}
 
       if (emWalkthrough && curvaWalk) {{
-        const t = (typeof tWalkthrough !== 'undefined') ? tWalkthrough : 0;
-        const pos = curvaWalk.getPointAt(t);
-        const prox = curvaWalk.getPointAt(Math.min(1, t + 0.01));
+        progressoWalk = Math.min(1, progressoWalk + 0.0022);
+        const pos = curvaWalk.getPointAt(progressoWalk);
+        const prox = curvaWalk.getPointAt(Math.min(1, progressoWalk + 0.01));
+
         grupoEstudante.visible = true;
         grupoEstudante.position.set(pos.x, pos.y, pos.z);
         grupoEstudante.rotation.y = Math.atan2(prox.x - pos.x, prox.z - pos.z);
+
+        // Câmera acompanha o personagem por trás durante a cutscene
+        camera.position.lerp(
+          new THREE.Vector3(pos.x - (prox.x - pos.x) * 45, pos.y + 8, pos.z - (prox.z - pos.z) * 45),
+          0.1
+        );
+        camera.lookAt(pos.x, pos.y + 1.5, pos.z);
 
         // Animação de pernas e braços durante o walkthrough
         const tWalk = performance.now() * 0.012;
@@ -1714,6 +1728,12 @@ function animate() {{
         if (grupoEstudante.userData.pernaDir) grupoEstudante.userData.pernaDir.rotation.x = -swing;
         if (grupoEstudante.userData.bracoEsq) grupoEstudante.userData.bracoEsq.rotation.x = -swing * 0.8;
         if (grupoEstudante.userData.bracoDir) grupoEstudante.userData.bracoDir.rotation.x = swing * 0.8;
+
+        if (progressoWalk >= 1) {{
+          emWalkthrough = false;
+          controls.enabled = true;
+          document.getElementById('btn-parar-walk').style.display = 'none';
+        }}
       }}
 
       if (modoAtivo === 'criativo') {{
